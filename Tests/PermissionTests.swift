@@ -36,6 +36,18 @@ import AppKit
         do { try ClaudeSettings.set(true, executable: "/x", in: file); preconditionFailure() } catch {}
         precondition(try! String(contentsOf: file, encoding: .utf8) == "{ broken")
         // A click made by a program is not a physical one
+        // The desktop app adds "_approval" to some requests. The answered call must still be recognised.
+        let answered = dir.appendingPathComponent("answered.jsonl").path
+        func finished(_ asked: [String: Any], _ logged: String, result: Bool = true) -> String? {
+            let call = "{\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"a\",\"name\":\"T\",\"input\":\(logged)}]}}\n"
+            let end = result ? "{\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"a\"}]}}\n" : ""
+            try! (call + end).write(toFile: answered, atomically: true, encoding: .utf8)
+            return PermissionBridge.finishedCall(answered, tool: "T", input: try! JSONSerialization.data(withJSONObject: asked, options: .sortedKeys))
+        }
+        let apps: [String: Any] = ["apps": ["Daydeck"], "reason": "x", "_approval": "24 hours"]
+        precondition(finished(apps, #"{"reason":"x","apps":["Daydeck"]}"#) == "a" && finished(apps, #"{"reason":"x","apps":["Daydeck"]}"#, result: false) == nil)
+        precondition(finished(apps, #"{"reason":"x","apps":["Notes"]}"#) == nil && finished(apps, #"{"reason":"x","other":1}"#) == nil && finished(apps, "{}") == nil)
+        precondition(finished(["_approval": "x"], "{}") == "a" && finished([:], "{}") == "a")
         print("PASS content, risks, settings")
         // Round trips over the real socket
         let path = dir.appendingPathComponent("s").path

@@ -6,10 +6,10 @@
 |---|---|
 | `Sources/App` | 程式進入點、視窗、選單列，以及找出小螢幕 |
 | `Sources/Models` | 任務、番茄鐘、Notion 欄位對應、頁面與格線布局 |
-| `Sources/Services` | Notion、鑰匙圈、EventKit、天氣、系統資訊、音量、視窗分享、用量、權限請求 |
+| `Sources/Services` | Notion、鑰匙圈、EventKit、天氣、系統資訊、音量、視窗分享、用量、權限請求、更新 |
 | `Sources/Views` | 主畫面與各張卡片。`DashboardView` 負責組合，其餘 `Dashboard*.swift` 是它的延伸 |
 | `Tests` | 不需要 Xcode 專案的測試程式，由 `Tests/run.sh` 編譯並執行 |
-| `Tools` | 圖示、截圖、簽章、發布和天氣捷徑 |
+| `Tools` | 圖示、截圖、簽章和發布 |
 
 ## 布局
 
@@ -30,3 +30,11 @@
 3. 使用者決定後，答案從同一條連線傳回，再以 Claude Code 規定的 JSON 輸出。
 
 任何不明確的情況都不輸出決定，由 Claude Code 照常詢問。看不見的字元會顯示成 `\u{…}`，超過 20,000 字的內容不能在面板上允許。
+
+## Apple 天氣
+
+WeatherKit 需要付費開發者帳號。在 [Apple Developer](https://developer.apple.com/account/resources/identifiers/list) 替 App 的識別碼開啟 WeatherKit（Capabilities 和 App Services 都要勾），再建立一份 Developer ID 描述檔，存成 `Config/Daydeck.provisionprofile`（已列入 `.gitignore`）。`build.sh` 用 Developer ID 簽章時會把它放進 App 並加上權限。沒有描述檔時，App 直接使用中央氣象署和 Open-Meteo。
+
+## 更新
+
+`Updater` 讀取 GitHub 最新的 Release，下載 `Daydeck-<版本>.zip`，所以發布時檔名和標籤（`v<版本>`）要一致。`AppReplacement` 先解壓縮並檢查簽章、公證、開發者、識別碼和版本，全部通過才取代目前的 App。

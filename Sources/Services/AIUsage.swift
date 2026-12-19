@@ -36,6 +36,8 @@ final class AIUsage: ObservableObject {
     struct Report: Equatable {
         var codex: [Window] = []
         var codexRead: Date?
+        var claude: [Window] = []
+        var claudeRead: Date?
         var codexTokens = 0
         var claudeTokens = 0
     }
@@ -56,6 +58,7 @@ actor UsageReader {
 
     private let codexLogs: URL
     private let claudeLogs: URL
+    private let claudeState: URL
     private var day = ""
     /// Resumed sessions copy earlier messages into a new file, so ids are checked across all files.
     private var claudeSeen: Set<String> = []
@@ -63,9 +66,11 @@ actor UsageReader {
     private var quota: (read: Date, windows: [AIUsage.Window])?
 
     init(codexLogs: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".codex/sessions"),
-         claudeLogs: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/projects")) {
+         claudeLogs: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/projects"),
+         claudeState: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude.json")) {
         self.codexLogs = codexLogs
         self.claudeLogs = claudeLogs
+        self.claudeState = claudeState
     }
 
     func read(now: Date) -> AIUsage.Report {
@@ -86,7 +91,23 @@ actor UsageReader {
         }
         report.codex = quota?.windows ?? []
         report.codexRead = quota?.read
+        if let data = try? Data(contentsOf: claudeState), let found = Self.claudeQuota(data) {
+            report.claude = found.windows
+            report.claudeRead = found.read
+        }
         return report
+    }
+
+    /// Claude Code saves its last quota reading in its own state file. Nothing else in that file is used or kept.
+    static func claudeQuota(_ data: Data) -> (read: Date, windows: [AIUsage.Window])? {
+        guard let state = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let saved = state["cachedUsageUtilization"] as? [String: Any],
+              let read = (saved["fetchedAtMs"] as? NSNumber)?.doubleValue, let limits = saved["utilization"] as? [String: Any] else { return nil }
+        let windows = [("five_hour", 300), ("seven_day", 10080)].compactMap { key, minutes -> AIUsage.Window? in
+            guard let value = limits[key] as? [String: Any], let used = (value["utilization"] as? NSNumber)?.doubleValue else { return nil }
+            let stamp = (value["resets_at"] as? String)?.replacingOccurrences(of: #"\.\d+"#, with: "", options: .regularExpression)
+            return .init(minutes: minutes, used: used, resets: stamp.flatMap { ISO8601DateFormatter().date(from: $0) })
+        }
+        return windows.isEmpty ? nil : (Date(timeIntervalSince1970: read / 1000), windows)
     }
 
     private func logs(in folder: URL, since: Date) -> [(url: URL, changed: Date)] {

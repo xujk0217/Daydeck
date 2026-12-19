@@ -253,12 +253,25 @@ final class PermissionBridge: ObservableObject {
         }
     }
 
+    /// Shows what a request looks like. It belongs to no session, so any answer only closes it.
+    func showSample() {
+        let sample: [String: Any] = ["hook_event_name": "PermissionRequest", "tool_name": "Bash", "cwd": "~/" + L("示範專案"),
+                                     "tool_input": ["command": "git push origin main", "description": L("這是示範，按哪個都不會執行任何東西")]]
+        if let data = try? JSONSerialization.data(withJSONObject: sample), let request = PermissionRequest(data) { waiting.append(request) }
+    }
+
     func answer(_ id: UUID, _ answer: PermissionAnswer) {
-        guard let client = sockets.removeValue(forKey: id) else { return }
         waiting.removeAll { $0.id == id }
+        guard let client = sockets.removeValue(forKey: id) else { return }
         let text = Data(answer.rawValue.utf8)
         _ = PermissionSocket.write(Data([UInt8(text.count)]) + text, to: client)
         close(client)
+    }
+
+    /// Claude Code may add fields of its own to a request, such as "_approval", that the log does not have.
+    private nonisolated static func isSame(_ asked: [String: Any], as logged: [String: Any]) -> Bool {
+        if logged.isEmpty { return asked.keys.allSatisfy { $0.hasPrefix("_") } }
+        return NSDictionary(dictionary: asked.filter { logged[$0.key] != nil }).isEqual(to: logged)
     }
 
     /// The newest identical call in the session's own log, if it already has a result.
@@ -268,6 +281,7 @@ final class PermissionBridge: ObservableObject {
         let size = (try? handle.seekToEnd()) ?? 0
         try? handle.seek(toOffset: size > 600_000 ? size - 600_000 : 0)
         guard let data = try? handle.readToEnd() else { return nil }
+        let asked = (try? JSONSerialization.jsonObject(with: input)) as? [String: Any] ?? [:]
         var latest: String?
         var finished: Set<String> = []
         for line in data.split(separator: 10) {
@@ -275,8 +289,7 @@ final class PermissionBridge: ObservableObject {
                   let parts = (row["message"] as? [String: Any])?["content"] as? [[String: Any]] else { continue }
             for part in parts {
                 if part["type"] as? String == "tool_use", part["name"] as? String == tool, let id = part["id"] as? String,
-                   let value = part["input"] as? [String: Any],
-                   (try? JSONSerialization.data(withJSONObject: value, options: .sortedKeys)) == input { latest = id }
+                   let value = part["input"] as? [String: Any], isSame(asked, as: value) { latest = id }
                 if part["type"] as? String == "tool_result", let id = part["tool_use_id"] as? String { finished.insert(id) }
             }
         }

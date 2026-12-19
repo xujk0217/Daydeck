@@ -95,6 +95,9 @@ extension DashboardView {
             let text = system.cameraInUse ? (system.microphoneInUse ? L("相機、麥克風使用中") : L("相機使用中")) : L("麥克風使用中")
             items.append(.init(id: "air", symbol: system.cameraInUse ? "video.fill" : "mic.fill", text: text, label: text))
         }
+        if let release = updater.available {
+            items.append(.init(id: "update", symbol: "arrow.down.circle.fill", text: L("有新版"), label: L("有新版 Daydeck \(release.version)")) { showUpdate = true })
+        }
         if let report = weather.report {
             let rain = report.rain.map { " · \($0)%" } ?? ""
             items.append(.init(id: "weather", symbol: report.symbol, text: "\(Int(report.temperature.rounded()))°\(rain)\(report.age(at: model.clock).map(AppLanguage.bracketed) ?? "")",
@@ -250,6 +253,8 @@ extension DashboardView {
             Button("重要日期倒數", systemImage: "flag") { showCountdowns = true }
             Button("Notion 連線", systemImage: "link") { showNotionSettings = true }
             Button("Claude Code 權限請求", systemImage: "hand.raised") { showPermissions = true }
+            Divider()
+            Button("檢查更新…", systemImage: "arrow.down.circle") { showUpdate = true }
         } label: { barIcon("gearshape") }
         .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
         .help("設定").accessibilityLabel("設定")

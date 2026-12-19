@@ -2,8 +2,8 @@ import AppKit
 import Combine
 import MapKit
 
-/// Reads Apple Weather through a shortcut the user adds, because WeatherKit itself needs a paid developer signature.
-/// Otherwise Taiwan comes from the Central Weather Administration and everywhere else from Open-Meteo.
+/// Apple Weather first, where the build is allowed to use it. Then the Central Weather Administration for Taiwan,
+/// and Open-Meteo for everywhere else.
 /// Places are looked up with Apple Maps.
 @MainActor
 final class WeatherStore: ObservableObject {
@@ -19,6 +19,16 @@ final class WeatherStore: ObservableObject {
         var shownName: String { AppLanguage.isChinese ? name : display ?? localizedName(name) }
     }
 
+    struct Day: Codable, Equatable, Identifiable {
+        let date: Date
+        let high: Double
+        let low: Double
+        let rain: Int?
+        let summary: String
+        let symbol: String
+        var id: Date { date }
+    }
+
     struct Report: Codable, Equatable {
         let temperature: Double
         let high: Double?
@@ -29,6 +39,8 @@ final class WeatherStore: ObservableObject {
         /// Who measured it, as shown to the user.
         let source: String
         let fetched: Date
+        /// Up to seven days, starting today. Optional, because readings saved by earlier versions have none.
+        var days: [Day]?
 
         /// When this was read, once it is older than a normal refresh. Includes the date if that was not today.
         func age(at now: Date) -> String? {
@@ -45,9 +57,6 @@ final class WeatherStore: ObservableObject {
     @Published private(set) var place: Place?
     @Published private(set) var report: Report?
     @Published private(set) var error: String?
-    /// Set once the user asks for Apple Weather. The other sources still cover a failed reading.
-    @Published private(set) var usesApple = UserDefaults.standard.bool(forKey: "daydeck.weather.apple")
-    @Published private(set) var appleNote: String?
     @Published private(set) var refreshing = false
     private var lastAttempt: Date?
     private static let key = "daydeck.weather.place"
@@ -69,32 +78,9 @@ final class WeatherStore: ObservableObject {
         Task { await refresh() }
     }
 
-    func useApple(_ on: Bool) {
-        usesApple = on
-        appleNote = nil
-        UserDefaults.standard.set(on, forKey: "daydeck.weather.apple")
-        reload()
-    }
-
     func reload() {
         lastAttempt = nil
         Task { await refresh() }
-    }
-
-    /// Signs the bundled shortcut with the user's own iCloud account and hands it to Shortcuts, which asks before adding it.
-    func addAppleShortcut() async {
-        appleNote = L("正在準備捷徑…")
-        guard let source = Bundle.main.url(forResource: "AppleWeather", withExtension: "shortcut") else { appleNote = L("App 裡找不到捷徑檔。"); return }
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        let signed = folder.appendingPathComponent("\(AppleWeather.shortcut).shortcut")
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let result = await AppleWeather.command(["sign", "--mode", "anyone", "--input", source.path, "--output", signed.path], timeout: 60)
-        guard result.ok, FileManager.default.fileExists(atPath: signed.path) else {
-            appleNote = L("無法簽署捷徑。請確認已登入 iCloud。\(result.message)")
-            return
-        }
-        NSWorkspace.shared.open(signed)
-        appleNote = L("請在「捷徑」按「加入捷徑」，再回來按「測試」。")
     }
 
     /// Safe to call often. Fetches at most every 15 minutes, or every 2 minutes after a failure.
@@ -108,16 +94,9 @@ final class WeatherStore: ObservableObject {
             // The place changed while this was loading, so fetch again for the new one.
             if place != self.place { reload() }
         }
-        if usesApple {
-            switch await AppleWeather.report(for: place.fullName) {
-            case .success(let next):
-                guard place == self.place else { return }
-                show(next)
-                appleNote = nil
-                return
-            case .failure(let problem):
-                appleNote = problem.localizedDescription
-            }
+        if AppleWeather.isAllowed, let next = try? await AppleWeather.report(latitude: place.latitude, longitude: place.longitude) {
+            if place == self.place { show(next) }
+            return
         }
         // Either service may be unreachable from some networks, so one failing is not the end.
         if let next = try? await CWAWeather.report(for: place.fullName) {
@@ -182,6 +161,7 @@ final class WeatherStore: ObservableObject {
         struct Reply: Decodable {
             struct Current: Decodable { let temperature_2m: Double; let weather_code: Int; let is_day: Int }
             struct Daily: Decodable {
+                let time: [String]; let weather_code: [Int]
                 let temperature_2m_max: [Double]; let temperature_2m_min: [Double]; let precipitation_probability_max: [Int?]
             }
             let current: Current
@@ -190,16 +170,20 @@ final class WeatherStore: ObservableObject {
         let reply: Reply = try await get("https://api.open-meteo.com/v1/forecast", [
             "latitude": String(format: "%.2f", place.latitude), "longitude": String(format: "%.2f", place.longitude),
             "current": "temperature_2m,weather_code,is_day",
-            "daily": "temperature_2m_max,temperature_2m_min,precipitation_probability_max",
-            "timezone": "auto", "forecast_days": "1"
+            "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+            "timezone": "auto", "forecast_days": "7"
         ])
-        guard let high = reply.daily.temperature_2m_max.first, let low = reply.daily.temperature_2m_min.first else {
-            throw URLError(.cannotParseResponse)
+        let daily = reply.daily
+        let count = [daily.time.count, daily.weather_code.count, daily.temperature_2m_max.count, daily.temperature_2m_min.count, daily.precipitation_probability_max.count].min() ?? 0
+        let days = (0..<count).compactMap { index in
+            TaskDate.day(daily.time[index]).map { date in
+                Day(date: date, high: daily.temperature_2m_max[index], low: daily.temperature_2m_min[index], rain: daily.precipitation_probability_max[index],
+                    summary: summary(daily.weather_code[index]), symbol: symbol(daily.weather_code[index], day: true))
+            }
         }
-        return Report(temperature: reply.current.temperature_2m, high: high, low: low,
-                      rain: reply.daily.precipitation_probability_max.first ?? nil,
-                      summary: Self.summary(reply.current.weather_code),
-                      symbol: Self.symbol(reply.current.weather_code, day: reply.current.is_day == 1), source: "Open-Meteo", fetched: Date())
+        guard let today = days.first else { throw URLError(.cannotParseResponse) }
+        return Report(temperature: reply.current.temperature_2m, high: today.high, low: today.low, rain: today.rain, summary: summary(reply.current.weather_code),
+                      symbol: symbol(reply.current.weather_code, day: reply.current.is_day == 1), source: "Open-Meteo", fetched: Date(), days: days)
     }
 
     private static func summary(_ code: Int) -> String {

@@ -18,6 +18,8 @@ struct DashboardView: View {
     @StateObject var desk = DeskStore()
     @StateObject var permissions = PermissionBridge()
     @State var showPermissions = false
+    @ObservedObject var updater = Updater.shared
+    @State var showUpdate = false
     @AppStorage("daydeck.idle.minutes") var idleMinutes = 3
     @State var showWeather = false
     @State var showCountdowns = false
@@ -58,7 +60,7 @@ struct DashboardView: View {
     var restful: Bool {
         model.deadline == nil && model.alert == nil && permissions.waiting.isEmpty && !utilityTimer.running && !isVideoVisible && !mirror.active
             && dateTask == nil
-            && ![showPanelSettings, showAppearance, showNotionSettings, showNewTask, showWeather, showCountdowns, showPermissions, choosingVideo].contains(true)
+            && ![showPanelSettings, showAppearance, showNotionSettings, showNewTask, showWeather, showCountdowns, showPermissions, showUpdate, choosingVideo].contains(true)
     }
     var calm: Bool { watcher.idle && restful }
 
@@ -116,6 +118,8 @@ struct DashboardView: View {
                 }
             }
         }
+        .sheet(isPresented: $showUpdate) { UpdateSheet(updater: updater) }
+        .onReceive(NotificationCenter.default.publisher(for: .init("daydeck.update.show"))) { _ in showUpdate = true }
         .sheet(isPresented: $showPermissions) { PermissionSetup(bridge: permissions) }
         .sheet(isPresented: $showCountdowns) {
             CountdownPicker(rows: countdownRows, today: model.today, model: model)
@@ -208,6 +212,7 @@ struct DashboardView: View {
                 if includeReminders { reminders.reload() }
                 agenda.refresh()
                 Task { await weather.refresh() }
+                Task { await updater.checkDaily() }
                 try? await Task.sleep(for: .seconds(60))
             }
         }
@@ -236,7 +241,7 @@ struct DashboardView: View {
 
     func panelIsActive(_ section: DashboardPanel) -> Bool {
         switch section {
-        case .tasks, .focus, .system, .usage, .history, .note, .checklist, .keys, .loads, .clocks, .progress, .batteries: true
+        case .tasks, .focus, .system, .usage, .history, .note, .checklist, .keys, .loads, .clocks, .progress, .batteries, .forecast: true
         case .video: isVideoVisible
         case .media: model.media != nil && localVideo == nil
         case .agents: !model.agents.isEmpty
@@ -384,7 +389,7 @@ struct DashboardView: View {
         case .camera:
             CameraCard(mirror: mirror, shape: shape)
         case .usage:
-            AIUsageCard(usage: usage, now: model.clock)
+            AIUsageCard(usage: usage, size: size, now: model.clock)
         case .history:
             FocusHistoryCard(minutes: model.focusDays, today: model.today)
         case .note:
@@ -401,6 +406,8 @@ struct DashboardView: View {
             TimeProgressCard(now: model.clock, size: size)
         case .batteries:
             BatteriesCard(size: size)
+        case .forecast:
+            ForecastCard(weather: weather, size: size, now: model.clock) { showWeather = true }
         }
     }
 

@@ -21,6 +21,8 @@ final class DashboardWindow: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let appMenu = NSMenu()
+        appMenu.addItem(withTitle: L("檢查更新…"), action: #selector(showUpdate), keyEquivalent: "")
+        appMenu.addItem(.separator())
         appMenu.addItem(withTitle: L("結束 Daydeck"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         let editMenu = NSMenu(title: L("編輯"))
         editMenu.addItem(withTitle: L("剪下"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
@@ -94,6 +96,7 @@ final class DashboardWindow: NSObject, NSApplicationDelegate {
     static let showPageNote = Notification.Name("daydeck.page.show")
     static let turnPageNote = Notification.Name("daydeck.page.turn")
 
+    @objc private func showUpdate() { NotificationCenter.default.post(name: .init("daydeck.update.show"), object: nil) }
     @objc private func showPage(_ item: NSMenuItem) { NotificationCenter.default.post(name: Self.showPageNote, object: item.tag) }
     @objc private func turnPage(_ item: NSMenuItem) { NotificationCenter.default.post(name: Self.turnPageNote, object: item.tag) }
 

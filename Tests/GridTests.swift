@@ -63,11 +63,25 @@ struct VerifyGrid {
         } }
         MainActor.assumeIsolated {
             let d = UserDefaults.standard
-            for key in ["daydeck.pages.v1", "daydeck.page", "daydeck.grid.v2", "daydeck.pages.fuller"] { d.removeObject(forKey: key) }
+            for key in ["daydeck.pages.v1", "daydeck.page", "daydeck.grid.v2", "daydeck.pages.fuller", "daydeck.pages.forecast"] { d.removeObject(forKey: key) }
             d.set(try! JSONEncoder().encode(now), forKey: "daydeck.grid.v2")
             let p = DashboardPreferences()
             precondition(p.pages.map(\.name) == ["主頁", "專注", "AI 工作", "今日", "控制台", "影音", "原本的主頁"] && p.current == 0 && p.pages[6].grid == now, "the earlier layout is kept, unchanged")
             precondition(p.grid.enabled.count == 10 && p.page(showing: .video) == 5)
+            // An untouched Today page from before the forecast gains it. One the user changed stays as it is.
+            let canvas = GridCanvas()
+            func today(_ cards: [(DashboardPanel, Int, Int, Int, Int)]) -> DashboardPage {
+                var grid = DashboardGrid(); grid.canvas = canvas
+                grid.tiles = cards.map { tile($0.0, $0.1, $0.2, $0.3, $0.4, .always) }
+                return DashboardPage(name: "今日", grid: grid)
+            }
+            let came: [(DashboardPanel, Int, Int, Int, Int)] = [(.calendar, 0, 0, 8, 6), (.checklist, 8, 0, 4, 6), (.note, 12, 0, 4, 6), (.clocks, 0, 6, 5, 4), (.progress, 5, 6, 5, 4), (.batteries, 10, 6, 6, 4)]
+            for (cards, gains) in [(came, true), (Array(came.dropLast()), false)] {
+                d.set(try! JSONEncoder().encode([today(cards)]), forKey: "daydeck.pages.v1"); d.removeObject(forKey: "daydeck.pages.forecast"); d.set(true, forKey: "daydeck.pages.fuller")
+                let q = DashboardPreferences()
+                precondition((q.grid.tile(.forecast) != nil) == gains && q.pages[0].name == "今日")
+                precondition((DashboardPreferences().grid.tile(.forecast) != nil) == gains)
+            }
             p.show(2); p.setMode(.hidden, for: .timer); p.rename("程式"); p.add(.blank); precondition(p.current == 7 && p.grid.enabled.isEmpty)
             p.removePage(); precondition(p.pages.count == 7 && p.current == 6)
             p.show(0); p.removePage(); precondition(p.pages.count == 6 && p.current == 0)
@@ -75,7 +89,7 @@ struct VerifyGrid {
             precondition(again.pages == p.pages && again.pages[1].name == "程式" && again.pages[1].grid.tile(.timer)!.visibility == .hidden)
             again.turn(-1); precondition(again.current == 5); again.turn(1); precondition(again.current == 0)
             precondition(d.data(forKey: "daydeck.grid.v2") != nil)
-            for key in ["daydeck.pages.v1", "daydeck.page", "daydeck.grid.v2", "daydeck.pages.fuller"] { d.removeObject(forKey: key) }
+            for key in ["daydeck.pages.v1", "daydeck.page", "daydeck.grid.v2", "daydeck.pages.fuller", "daydeck.pages.forecast"] { d.removeObject(forKey: key) }
         }
 
         // Random corner drags: sound, and only the dragged card and cards it lands on ever change.

@@ -52,7 +52,7 @@ struct GridCanvas: Codable, Equatable {
 
 enum DashboardPanel: String, Codable, CaseIterable, Identifiable {
     case tasks, video, focus, system, agents, media, audio, calendar, timer, clipboard, camera,
-         usage, history, note, checklist, keys, loads, clocks, progress, batteries
+         usage, history, note, checklist, keys, loads, clocks, progress, batteries, forecast
     var id: String { rawValue }
 
     var title: String {
@@ -77,6 +77,7 @@ enum DashboardPanel: String, Codable, CaseIterable, Identifiable {
         case .clocks: L("世界時鐘")
         case .progress: L("時間進度")
         case .batteries: L("裝置電量")
+        case .forecast: L("天氣預報")
         }
     }
 
@@ -102,6 +103,7 @@ enum DashboardPanel: String, Codable, CaseIterable, Identifiable {
         case .clocks: "globe.asia.australia"
         case .progress: "hourglass"
         case .batteries: "battery.75percent"
+        case .forecast: "cloud.sun"
         }
     }
 
@@ -127,6 +129,7 @@ enum DashboardPanel: String, Codable, CaseIterable, Identifiable {
         case .clocks: L("其他城市的時間")
         case .progress: L("今天、本週、本月和今年過了多少")
         case .batteries: L("Mac、滑鼠、鍵盤和耳機的電量")
+        case .forecast: L("今天起七天的天氣")
         }
     }
 
@@ -138,7 +141,7 @@ enum DashboardPanel: String, Codable, CaseIterable, Identifiable {
         case .calendar: .init(columns: 4, rows: 3)
         case .agents: .init(columns: 3, rows: 2)
         case .camera: .init(columns: 4, rows: 4)
-        case .usage, .history, .loads: .init(columns: 4, rows: 3)
+        case .usage, .history, .loads, .forecast: .init(columns: 4, rows: 3)
         case .checklist: .init(columns: 3, rows: 3)
         case .note, .keys, .clocks, .progress, .batteries: .init(columns: 3, rows: 2)
         }
@@ -562,7 +565,7 @@ enum PageTemplate: String, CaseIterable, Identifiable {
         case .theatre: [(.video, 0, 0, 10, 7), (.media, 0, 7, 5, 3), (.audio, 5, 7, 5, 3), (.tasks, 10, 0, 6, 6), (.focus, 10, 6, 6, 2), (.system, 10, 8, 6, 2)]
         case .focus: [(.focus, 0, 0, 5, 6), (.tasks, 5, 0, 7, 10), (.history, 0, 6, 5, 4), (.note, 12, 0, 4, 6), (.progress, 12, 6, 4, 4)]
         case .coding: [(.usage, 0, 0, 5, 6), (.agents, 5, 0, 6, 6), (.loads, 11, 0, 5, 6), (.system, 0, 6, 5, 4), (.timer, 5, 6, 6, 4), (.media, 11, 6, 5, 4)]
-        case .today: [(.calendar, 0, 0, 8, 6), (.checklist, 8, 0, 4, 6), (.note, 12, 0, 4, 6), (.clocks, 0, 6, 5, 4), (.progress, 5, 6, 5, 4), (.batteries, 10, 6, 6, 4)]
+        case .today: [(.calendar, 0, 0, 8, 6), (.checklist, 8, 0, 4, 6), (.note, 12, 0, 4, 6), (.clocks, 0, 6, 4, 4), (.forecast, 4, 6, 8, 4), (.batteries, 12, 6, 4, 4)]
         case .control: [(.keys, 0, 0, 10, 6), (.media, 10, 0, 6, 3), (.audio, 10, 3, 6, 3), (.batteries, 0, 6, 5, 4), (.system, 5, 6, 5, 4), (.clipboard, 10, 6, 6, 4)]
         case .blank: []
         }
@@ -604,6 +607,7 @@ final class DashboardPreferences: ObservableObject {
         }
         current = 0
         current = min(max(0, defaults.integer(forKey: "daydeck.page")), pages.count - 1)
+        addForecast()
         guard !defaults.bool(forKey: "daydeck.pages.fuller") else { return }
         // Once: a fuller first page and a page for video. The layout used so far moves to the end, unchanged.
         defaults.set(true, forKey: "daydeck.pages.fuller")
@@ -626,6 +630,22 @@ final class DashboardPreferences: ObservableObject {
         error = nil
         current = index
         UserDefaults.standard.set(index, forKey: "daydeck.page")
+    }
+
+    /// Once: puts the forecast on the Today page, but only if that page is still as it came.
+    private func addForecast() {
+        let defaults = UserDefaults.standard
+        guard !defaults.bool(forKey: "daydeck.pages.forecast") else { return }
+        defaults.set(true, forKey: "daydeck.pages.forecast")
+        let before: [DashboardPanel: GridPlacement] = [
+            .calendar: .init(column: 0, row: 0, span: .init(columns: 8, rows: 6)), .checklist: .init(column: 8, row: 0, span: .init(columns: 4, rows: 6)),
+            .note: .init(column: 12, row: 0, span: .init(columns: 4, rows: 6)), .clocks: .init(column: 0, row: 6, span: .init(columns: 5, rows: 4)),
+            .progress: .init(column: 5, row: 6, span: .init(columns: 5, rows: 4)), .batteries: .init(column: 10, row: 6, span: .init(columns: 6, rows: 4))]
+        guard let index = pages.firstIndex(where: { page in
+            page.grid.arrangements?.isEmpty != false && Dictionary(page.grid.enabled.map { ($0.id, $0.position) }, uniquingKeysWith: { first, _ in first }) == before
+        }) else { return }
+        pages[index].grid = PageTemplate.today.page(on: pages[index].grid.canvas).grid
+        store()
     }
 
     func page(showing panel: DashboardPanel) -> Int? {

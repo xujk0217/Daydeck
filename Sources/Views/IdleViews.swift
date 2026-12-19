@@ -3,7 +3,7 @@ import SwiftUI
 /// Card positions while nobody is using Daydeck: a wide, short task list with the other cards tucked beside it.
 enum CalmLayout {
     static func frames(_ ids: [DashboardPanel], in size: CGSize, spacing: CGFloat = 8) -> [DashboardPanel: CGRect] {
-        let order: [DashboardPanel] = [.focus, .system, .media, .agents, .calendar, .checklist, .usage, .history, .clocks, .progress,
+        let order: [DashboardPanel] = [.focus, .system, .media, .agents, .calendar, .forecast, .checklist, .usage, .history, .clocks, .progress,
                                         .batteries, .loads, .note, .keys, .timer]
         let side = Array(order.filter(ids.contains).prefix(4))
         let hasTasks = ids.contains(.tasks)
@@ -158,29 +158,12 @@ struct WeatherPopover: View {
     }
 
     private var source: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            HStack {
-                Text("資料來源").font(.subheadline.weight(.semibold))
-                Spacer()
-                Text(weather.report?.source ?? "—").foregroundStyle(.secondary)
-            }
-            if weather.usesApple {
-                HStack {
-                    Button("測試") { weather.reload() }.disabled(weather.refreshing || weather.place == nil)
-                    Button("重新加入捷徑") { Task { await weather.addAppleShortcut() } }
-                    Button("停用") { weather.useApple(false) }
-                    if weather.refreshing { ProgressView().controlSize(.small) }
-                }
-            } else {
-                Button("改用 Apple 天氣") {
-                    weather.useApple(true)
-                    Task { await weather.addAppleShortcut() }
-                }
-                Text("會用你的 iCloud 帳號簽署一個捷徑，由你在「捷徑」確認加入。").font(.caption).foregroundStyle(.secondary)
-            }
-            if let note = weather.appleNote {
-                Text(note).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
+        HStack {
+            Text("資料來源").font(.caption).foregroundStyle(.secondary)
+            Spacer()
+            WeatherSource(report: weather.report)
+            if weather.refreshing { ProgressView().controlSize(.small) }
+            Button("更新", action: weather.reload).controlSize(.small).disabled(weather.refreshing || weather.place == nil)
         }
     }
 
@@ -203,6 +186,21 @@ struct WeatherPopover: View {
                 if found.isEmpty { message = L("找不到這個地點，試試完整名稱，例如「臺中市西屯區」。") }
             } catch {
                 message = L("無法搜尋，請確認網路後再試。")
+            }
+        }
+    }
+}
+
+/// Names the source. Apple asks for its mark and a link to its own sources wherever its weather is shown.
+struct WeatherSource: View {
+    let report: WeatherStore.Report?
+
+    var body: some View {
+        if let report {
+            if report.source == L("Apple 天氣") {
+                Link("\u{F8FF} Weather", destination: AppleWeather.legal).font(.caption).foregroundStyle(subdued)
+            } else {
+                Text(report.source).font(.caption).foregroundStyle(subdued)
             }
         }
     }

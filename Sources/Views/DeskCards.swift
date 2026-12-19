@@ -54,6 +54,7 @@ private struct Bar: View {
 struct AIUsageCard: View {
     @ObservedObject private var theme = ThemeStore.shared
     @ObservedObject var usage: AIUsage
+    let size: CGSize
     let now: Date
 
     var body: some View {
@@ -61,20 +62,20 @@ struct AIUsageCard: View {
             if usage.report == nil { ProgressView().controlSize(.small) }
         } content: {
             if let report = usage.report {
+                // One line each when the card is too low for the details, so both tools are always in view.
+                let short = CGFloat(report.claude.count + report.codex.count) * 52 > size.height - 50
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 9) {
-                        ForEach(report.codex) { window in quota(window) }
-                        if report.codex.isEmpty {
-                            Text("Codex 最近沒有留下額度資料，用過一次後就會出現。").font(.system(size: 12)).foregroundStyle(subdued)
-                        }
+                    VStack(alignment: .leading, spacing: short ? 8 : 9) {
+                        ForEach(report.claude) { quota("Claude", $0, short: short) }
+                        ForEach(report.codex) { quota("Codex", $0, short: short) }
                         HStack(spacing: 8) {
                             tokens(L("Claude 今日"), report.claudeTokens)
                             tokens(L("Codex 今日"), report.codexTokens)
                         }
-                        if let read = report.codexRead, now.timeIntervalSince(read) > 3600, !report.codex.isEmpty {
-                            Text("額度讀於 \(read.formatted(.relative(presentation: .named).locale(AppLanguage.locale)))")
-                                .font(.system(size: 10)).foregroundStyle(subdued)
-                        }
+                        if report.claude.isEmpty { missing("Claude Code") }
+                        if report.codex.isEmpty { missing("Codex") }
+                        if !report.claude.isEmpty { age("Claude", report.claudeRead) }
+                        if !report.codex.isEmpty { age("Codex", report.codexRead) }
                     }
                 }
             }
@@ -87,22 +88,44 @@ struct AIUsageCard: View {
         }
     }
 
-    private func quota(_ window: AIUsage.Window) -> some View {
+    private func missing(_ name: String) -> some View {
+        Text("\(name) 最近沒有留下額度資料，用過一次後就會出現。").font(.system(size: 11)).foregroundStyle(subdued)
+    }
+
+    @ViewBuilder private func age(_ name: String, _ read: Date?) -> some View {
+        if let read, now.timeIntervalSince(read) > 3600 {
+            Text("\(name) 額度讀於 \(read.formatted(.relative(presentation: .named).locale(AppLanguage.locale)))").font(.system(size: 10)).foregroundStyle(subdued)
+        }
+    }
+
+    private func quota(_ name: String, _ window: AIUsage.Window, short: Bool) -> some View {
         let percent = window.percent(at: now)
+        let tint = percent >= 85 ? warning : accent
+        let details = window.resets.flatMap { resets -> String? in
+            guard resets > now else { return nil }
+            let reset = Self.moment(resets)
+            return window.full(at: now).map { L("照目前速度，\(Self.moment($0)) 會用完，\(reset) 重置") } ?? L("\(reset) 重置")
+        }
+        let value = Text("已用 \(Int(percent.rounded()))%").font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
+            .foregroundStyle(percent >= 85 ? warning : .white)
         return VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text("Codex \(window.title)").font(.system(size: 13, weight: .semibold))
-                Spacer()
-                Text("已用 \(Int(percent.rounded()))%").font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(percent >= 85 ? warning : .white)
-            }
-            Bar(share: percent / 100, tint: percent >= 85 ? warning : accent)
-            if let resets = window.resets, resets > now {
-                let reset = Self.moment(resets)
-                Text(window.full(at: now).map { L("照目前速度，\(Self.moment($0)) 會用完，\(reset) 重置") } ?? L("\(reset) 重置"))
-                    .font(.system(size: 11)).foregroundStyle(subdued).lineLimit(2)
+            if short {
+                HStack(spacing: 8) {
+                    Text("\(name) \(window.title)").font(.system(size: 13, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8).frame(width: 100, alignment: .leading)
+                    Bar(share: percent / 100, tint: tint)
+                    value.fixedSize()
+                }
+            } else {
+                HStack {
+                    Text("\(name) \(window.title)").font(.system(size: 13, weight: .semibold))
+                    Spacer()
+                    value
+                }
+                Bar(share: percent / 100, tint: tint)
+                if let details { Text(details).font(.system(size: 11)).foregroundStyle(subdued).lineLimit(2) }
             }
         }
+        .help(details ?? "")
         .accessibilityElement(children: .combine)
     }
 
@@ -488,5 +511,75 @@ struct BatteriesCard: View {
                 try? await Task.sleep(for: .seconds(60))
             }
         }
+    }
+}
+
+struct ForecastCard: View {
+    @ObservedObject private var theme = ThemeStore.shared
+    @ObservedObject var weather: WeatherStore
+    let size: CGSize
+    let now: Date
+    let choosePlace: () -> Void
+
+    var body: some View {
+        // Days that have passed since the last reading are dropped, so the first one is always today.
+        let today = Calendar.current.startOfDay(for: now)
+        let days = (weather.report?.days ?? []).filter { $0.date >= today }
+        DeskCard(title: weather.place?.shownName ?? L("天氣預報"), symbol: "cloud.sun") {
+            WeatherSource(report: weather.report)
+        } content: {
+            if weather.place == nil {
+                Button("設定天氣", action: choosePlace).font(.caption)
+            } else if days.isEmpty {
+                Text(weather.refreshing ? L("正在取得天氣…") : L("目前沒有預報資料。")).font(.system(size: 12)).foregroundStyle(subdued)
+            } else if size.width >= 330 {
+                HStack(spacing: 5) { ForEach(days) { column($0, isToday: $0.date == today) } }
+            } else {
+                rows(days, today: today)
+            }
+        }
+    }
+
+    private func column(_ day: WeatherStore.Day, isToday: Bool) -> some View {
+        VStack(spacing: size.height < 150 ? 2 : 5) {
+            Text(name(day, isToday)).font(.system(size: 12, weight: isToday ? .semibold : .medium)).foregroundStyle(isToday ? .white : subdued).minimumScaleFactor(0.7)
+            Image(systemName: day.symbol).font(.system(size: size.height < 150 ? 17 : 21)).foregroundStyle(accent).frame(height: size.height < 150 ? 20 : 27)
+            Text("\(Int(day.high.rounded()))°").font(.system(size: 17, weight: .semibold, design: .rounded).monospacedDigit())
+            Text("\(Int(day.low.rounded()))°").font(.system(size: 13, weight: .medium, design: .rounded).monospacedDigit()).foregroundStyle(subdued)
+            if let rain = day.rain, size.height >= 150 { Text("\(rain)%").font(.system(size: 11, design: .rounded).monospacedDigit()).foregroundStyle(rain >= 50 ? accent : subdued) }
+        }
+        .lineLimit(1).padding(.horizontal, 2).frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(isToday ? Color.white.opacity(0.14) : well, in: RoundedRectangle(cornerRadius: 10))
+        .help(day.summary)
+        .accessibilityElement(children: .ignore).accessibilityLabel(describe(day, isToday))
+    }
+
+    private func rows(_ days: [WeatherStore.Day], today: Date) -> some View {
+        ScrollView {
+            VStack(spacing: 4) {
+                ForEach(days) { day in
+                    HStack(spacing: 7) {
+                        Text(name(day, day.date == today)).font(.system(size: 13, weight: .medium)).frame(width: 40, alignment: .leading)
+                        Image(systemName: day.symbol).font(.system(size: 14)).foregroundStyle(accent).frame(width: 22)
+                        Spacer(minLength: 0)
+                        if let rain = day.rain { Text("\(rain)%").font(.system(size: 11, design: .rounded)).foregroundStyle(subdued) }
+                        Text("\(Int(day.low.rounded()))°").foregroundStyle(subdued).frame(width: 30, alignment: .trailing)
+                        Text("\(Int(day.high.rounded()))°").fontWeight(.semibold).frame(width: 30, alignment: .trailing)
+                    }
+                    .font(.system(size: 14, design: .rounded).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.8).frame(height: 24)
+                    .help(day.summary)
+                    .accessibilityElement(children: .ignore).accessibilityLabel(describe(day, day.date == today))
+                }
+            }
+        }
+    }
+
+    private func name(_ day: WeatherStore.Day, _ isToday: Bool) -> String {
+        isToday ? L("今天") : day.date.formatted(.dateTime.weekday(.abbreviated).locale(AppLanguage.locale))
+    }
+
+    private func describe(_ day: WeatherStore.Day, _ isToday: Bool) -> String {
+        [name(day, isToday), day.summary, L("最高 \(Int(day.high.rounded()))°"), L("最低 \(Int(day.low.rounded()))°"), day.rain.map { L("降雨機率 \($0)%") }]
+            .compactMap { $0 }.joined(separator: AppLanguage.comma)
     }
 }

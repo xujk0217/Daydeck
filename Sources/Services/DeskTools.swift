@@ -107,7 +107,7 @@ final class DeskStore: ObservableObject {
             if let url = URL(string: key.target) { NSWorkspace.shared.open(url) }
         case .shortcut:
             Task {
-                let result = await AppleWeather.command(["run", key.target], timeout: 120)
+                let result = await ShortcutRunner.command(["run", key.target], timeout: 120)
                 if !result.ok { keyError = L("「\(key.title)」沒有完成。\(result.message)") }
             }
         }

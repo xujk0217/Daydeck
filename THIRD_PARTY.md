@@ -13,6 +13,7 @@
 
 | 來源 | 用途 |
 |---|---|
+| [Apple 天氣](https://developer.apple.com/weatherkit/data-source-attribution/) | 天氣（建置時附上描述檔才會使用） |
 | [中央氣象署](https://www.cwa.gov.tw/) | 台灣天氣 |
 | [Open-Meteo](https://open-meteo.com/) | 其他地區天氣（CC BY 4.0） |
 

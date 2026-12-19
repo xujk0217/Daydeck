@@ -27,9 +27,9 @@ check Grid "$models/GridLayout.swift" & jobs=($!)
 check Notion "$services/Notion.swift" "$models/NotionDatabase.swift" "$models/TaskTypes.swift" & jobs+=($!)
 check FocusLog "$services/Notion.swift" "$models/NotionDatabase.swift" "$models/TaskTypes.swift" "$models/FocusLog.swift" & jobs+=($!)
 check FocusModel "$models"/*.swift "$TMPDIR/Notion.swift" "$services/LocalMedia.swift" "$services/Notifier.swift" & jobs+=($!)
-check Weather "$services/Weather.swift" "$services/AppleWeather.swift" "$services/CWAWeather.swift" & jobs+=($!)
-check Desk "$services/AIUsage.swift" "$services/DeskTools.swift" "$services/LocalMedia.swift" "$services/AppleWeather.swift" \
-    "$services/CWAWeather.swift" "$services/Weather.swift" "$models/TaskTypes.swift" & jobs+=($!)
+check Weather "$services/Weather.swift" "$services/AppleWeather.swift" "$services/CWAWeather.swift" "$services/WeatherSymbol.swift" "$models/TaskTypes.swift" & jobs+=($!)
+check Desk "$services/AIUsage.swift" "$services/DeskTools.swift" "$services/LocalMedia.swift" "$services/ShortcutRunner.swift" "$models/TaskTypes.swift" & jobs+=($!)
+check Updater "$services/Updater.swift" & jobs+=($!)
 check Permission "$services/PermissionBridge.swift" "$services/Notifier.swift" "$views/PermissionViews.swift" "$views/Theme.swift" & jobs+=($!)
 
 python3 "$root/Tests/translations.py" "$TMPDIR" & jobs+=($!)

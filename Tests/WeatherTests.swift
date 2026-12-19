@@ -2,14 +2,9 @@ import Foundation
 @main @MainActor struct Verify {
     static func main() async {
         let now = Calendar.current.date(bySettingHour: 23, minute: 0, second: 0, of: Date())!
-        let a = AppleWeather.parse("temperature=18.4°C\ncondition=大致多雲\nhigh=21°C\nlow=−2°C\nrain=30%\nplace=三峽區\n", now: now)!
-        precondition(a.temperature == 18.4 && a.high == 21 && a.low == -2 && a.rain == 30 && a.source == "Apple 天氣" && a.symbol == "cloud.fill")
-        precondition(AppleWeather.parse("temperature=20\nrain=0.35", now: now)!.rain == 35)
-        precondition(AppleWeather.parse("temperature=20\nrain=0", now: now)!.rain == 0)
-        precondition(AppleWeather.parse("temperature=\ncondition=晴", now: now) == nil && AppleWeather.parse("", now: now) == nil)
-        for (t, s) in [("晴", "moon.stars.fill"), ("晴時多雲", "cloud.moon.fill"), ("雷陣雨", "cloud.bolt.rain.fill"), ("Partly Cloudy", "cloud.moon.fill"), ("陣雨", "cloud.rain.fill"), ("陰短暫陣雨", "cloud.rain.fill"), ("陰時多雲", "cloud.fill"), ("多雲時晴", "cloud.moon.fill")] { precondition(AppleWeather.symbol(t, day: false) == s, t) }
-        print("PASS: Apple weather parsing")
-        func old(_ seconds: Double) -> String? { AppleWeather.parse("temperature=20", now: now.addingTimeInterval(-seconds))!.age(at: now) }
+        for (t, s) in [("晴", "moon.stars.fill"), ("晴時多雲", "cloud.moon.fill"), ("雷陣雨", "cloud.bolt.rain.fill"), ("Partly Cloudy", "cloud.moon.fill"), ("陣雨", "cloud.rain.fill"), ("陰短暫陣雨", "cloud.rain.fill"), ("陰時多雲", "cloud.fill"), ("多雲時晴", "cloud.moon.fill")] { precondition(WeatherSymbol.named(t, day: false) == s, t) }
+        print("PASS: weather pictures")
+        func old(_ seconds: Double) -> String? { WeatherStore.Report(temperature: 20, high: nil, low: nil, rain: nil, summary: "", symbol: "", source: "", fetched: now.addingTimeInterval(-seconds)).age(at: now) }
         precondition(old(600) == nil && old(7200) == "21:00" && old(90_000)!.hasSuffix(" 22:00") && old(90_000)!.contains("/"), "\(String(describing: old(90_000)))")
         precondition(CWAWeather.county(of: "台灣台北市大安區") == "臺北市" && CWAWeather.county(of: "日本東京都") == nil)
         do { _ = try CWAWeather.parse(current: "<html>", forecast: "", county: "65", town: "6500100", now: now); preconditionFailure() } catch {}
@@ -19,6 +14,26 @@ import Foundation
         precondition(CWAWeather.town(named: "三峽區", county: "65", in: towns) == "6500900" && CWAWeather.town(named: "不存在", county: "65", in: towns) == nil)
         let sanxia = try! CWAWeather.parse(current: current, forecast: forecast, county: "65", town: "6500900", now: now)
         precondition(sanxia.temperature == 18 && sanxia.low == 18 && sanxia.high == 22 && sanxia.rain == 60 && sanxia.summary == "陰短暫陣雨" && sanxia.symbol == "cloud.rain.fill")
+        let week = """
+        var TableData_Week = {
+            '65':[
+                {'date':'2026/12/19','time':'18:00','Temp':{'C':{'L':'17','H':'21'},'F':{'L':'63','H':'70'}},'Wx_Icon':'14','Wx':'陰陣雨'},
+                {'date':'2026/12/20','time':'06:00','Temp':{'C':{'L':'15','H':'19'},'F':{'L':'59','H':'63'}},'Wx_Icon':'14','Wx':'多雲'},
+                {'date':'2026/12/20','time':'18:00','Temp':{'C':{'L':'12','H':'16'},'F':{'L':'57','H':'59'}},'Wx_Icon':'11','Wx':'陰短暫雨'}
+            ]
+        };
+        """
+        let days = CWAWeather.days(in: week, county: "65")
+        precondition(days.count == 2 && days[0].summary == "陰陣雨" && days[1].summary == "多雲" && days[1].high == 19 && days[1].low == 12, "\(days)")
+        precondition(TaskDate.string(days[1].date) == "2026-12-20" && CWAWeather.days(in: week, county: "63").isEmpty && CWAWeather.days(in: "", county: "65").isEmpty)
+        // Midnight of the 20th in Tokyo, New York and Auckland, read from any Mac.
+        for (stamp, longitude) in [("2026-12-19T15:00:00Z", 139.7), ("2026-12-20T05:00:00Z", -74.0), ("2026-12-19T11:00:00Z", 174.8)] {
+            precondition(TaskDate.string(AppleWeather.localDay(ISO8601DateFormatter().date(from: stamp)!, longitude: longitude)) == "2026-12-20", stamp)
+        }
+        // A reading saved by an earlier version has no days and must still load.
+        let old = #"{"temperature":20,"summary":"x","symbol":"y","source":"z","fetched":0}"#
+        precondition((try? JSONDecoder().decode(WeatherStore.Report.self, from: Data(old.utf8)))?.days == nil && (try? JSONDecoder().decode(WeatherStore.Report.self, from: Data(old.utf8))) != nil)
+        precondition(!AppleWeather.isAllowed, "a plain program has no entitlement")
         print("PASS: Taiwan forecast parsing")
     }
 }

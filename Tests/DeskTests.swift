@@ -23,10 +23,17 @@ import Foundation
         let one = cl.appendingPathComponent("1.jsonl"), partial = cla("c", t)
         try! (cla("a", t) + cla("a", t) + cla("z", y) + String(partial.prefix(60))).write(to: one, atomically: false, encoding: .utf8)
         try! (cla("a", t) + cla("b", t)).write(to: cl.appendingPathComponent("2.jsonl"), atomically: false, encoding: .utf8)
-        let reader = UsageReader(codexLogs: home.appendingPathComponent("cx"), claudeLogs: home.appendingPathComponent("cl"))
+        let reader = UsageReader(codexLogs: home.appendingPathComponent("cx"), claudeLogs: home.appendingPathComponent("cl"), claudeState: home.appendingPathComponent("state.json"))
         var r = await reader.read(now: now)
         precondition(r.codexTokens == 100 && r.codex.count == 1 && r.codex[0].used == 42.5 && r.claudeTokens == 14, "\(r)")
         let h = try! FileHandle(forWritingTo: one); h.seekToEndOfFile(); h.write(Data(partial.dropFirst(60).utf8)); try! h.close()
+        precondition(r.claude.isEmpty && r.claudeRead == nil, "no state file")
+        let state = #"{"other":"x","cachedUsageUtilization":{"fetchedAtMs":1797666778118,"utilization":{"five_hour":{"utilization":12,"resets_at":"2026-12-19T12:40:00.123456+00:00"},"seven_day":{"utilization":23,"resets_at":null},"seven_day_opus":null}}}"#
+        let quota = UsageReader.claudeQuota(Data(state.utf8))!
+        precondition(quota.windows.map(\.minutes) == [300, 10080] && quota.windows.map(\.used) == [12, 23] && quota.windows[1].resets == nil)
+        precondition(quota.windows[0].resets == ISO8601DateFormatter().date(from: "2026-12-19T12:40:00Z") && Int(quota.read.timeIntervalSince1970) == 1_797_666_778)
+        for broken in ["", "{}", #"{"cachedUsageUtilization":null}"#, #"{"cachedUsageUtilization":{"fetchedAtMs":1,"utilization":{"five_hour":null}}}"#] { precondition(UsageReader.claudeQuota(Data(broken.utf8)) == nil) }
+        try! Data(state.utf8).write(to: home.appendingPathComponent("state.json"))
         r = await reader.read(now: now); precondition(r.claudeTokens == 21 && r.codexTokens == 100, "\(r)")
         try? FileManager.default.removeItem(at: home)
         // Version managers: the newest version wins, numerically rather than alphabetically.

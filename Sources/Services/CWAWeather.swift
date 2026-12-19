@@ -24,9 +24,13 @@ enum CWAWeather {
         async let current = text("GT/TableData_GT_T_\(county.code).js")
         async let forecast = text("TableData_36hr_County_\(AppLanguage.isChinese ? "C" : "E").js")
         async let towns = text("info/Info_Town.js")
+        async let week = text("week/TableData_Week_County_\(AppLanguage.isChinese ? "C" : "E").js")
         let rest = place.replacingOccurrences(of: "台", with: "臺").components(separatedBy: name).last ?? ""
         let town = (try? await towns).flatMap { self.town(named: rest, county: county.code, in: $0) } ?? county.town
-        return try await parse(current: current, forecast: forecast, county: county.code, town: town, now: Date())
+        var report = try await parse(current: current, forecast: forecast, county: county.code, town: town, now: Date())
+        // The week is a bonus. Today's weather still shows without it.
+        report.days = (try? await week).map { days(in: $0, county: county.code) }
+        return report
     }
 
     static func town(named name: String, county: String, in text: String) -> String? {
@@ -51,7 +55,28 @@ enum CWAWeather {
         let high = field("H", in: range).flatMap(Double.init).map { max($0, temperature) }
         let low = field("L", in: range).flatMap(Double.init).map { min($0, temperature) }
         return .init(temperature: temperature, high: high, low: low, rain: field("PoP", in: period).flatMap { Int($0) },
-                     summary: condition, symbol: AppleWeather.symbol(condition, day: day), source: L("中央氣象署"), fetched: now)
+                     summary: condition, symbol: WeatherSymbol.named(condition, day: day), source: L("中央氣象署"), fetched: now)
+    }
+
+    /// Two rows a day, for daytime and night. The daytime one names the day, and both give its range.
+    static func days(in text: String, county: String) -> [WeatherStore.Day] {
+        guard let block = capture("'\(county)':\\s*\\[(.*?)\\n\\s*\\]", in: text) else { return [] }
+        var order: [String] = []
+        var found: [String: (high: Double, low: Double, summary: String)] = [:]
+        for line in block.split(separator: "\n").map(String.init) {
+            guard let date = field("date", in: line), let summary = field("Wx", in: line), let range = capture("'C':\\{([^}]*)\\}", in: line),
+                  let high = field("H", in: range).flatMap(Double.init), let low = field("L", in: range).flatMap(Double.init) else { continue }
+            if let earlier = found[date] {
+                found[date] = (max(earlier.high, high), min(earlier.low, low), earlier.summary)
+            } else {
+                order.append(date)
+                found[date] = (high, low, summary)
+            }
+        }
+        return order.prefix(7).compactMap { key in
+            guard let date = TaskDate.day(key.replacingOccurrences(of: "/", with: "-")), let day = found[key] else { return nil }
+            return .init(date: date, high: day.high, low: day.low, rain: nil, summary: day.summary, symbol: WeatherSymbol.named(day.summary, day: true))
+        }
     }
 
     private static func field(_ key: String, in text: String) -> String? { capture("'\(key)':'([^']*)'", in: text) }

@@ -121,9 +121,10 @@ struct PermissionSetup: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 13) {
             Text("Claude Code 權限請求").font(.title2.weight(.semibold))
-            Text("連接後，Claude Code 需要你同意時，Daydeck 會顯示它要執行的內容，讓你允許或拒絕。Claude Code 裡原本的詢問仍然保留，先回答的算數。")
+            Text("Claude Code 想做需要你同意的事（例如安裝套件或推送程式）時，這裡會跳出它要執行的內容，你可以直接允許或拒絕，不用切回 Claude Code。平常不會出現任何東西。")
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 5) {
+                Text("• Claude Code 裡原本的詢問仍然保留，先回答的算數。")
                 Text("• 每次只允許那一個請求，不會加入永久規則。")
                 Text("• Daydeck 沒開、5 分鐘沒回答或發生錯誤時，不會替你決定。")
                 Text("• 「允許」只接受實體滑鼠或觸控板的點按。")
@@ -136,6 +137,7 @@ struct PermissionSetup: View {
             HStack {
                 Label(installed ? "已連接" : "尚未連接", systemImage: installed ? "checkmark.circle.fill" : "circle").foregroundStyle(installed ? accent : subdued)
                 Spacer()
+                Button("試一次") { dismiss(); bridge.showSample() }
                 Button("關閉") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button(installed ? "移除連接" : "連接 Claude Code") { change(!installed) }
             }

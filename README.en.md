@@ -14,7 +14,7 @@
 - **Pages** for home, focus, coding, today, controls and video, plus your own. Each keeps its own layout.
 - **Layout like Control Center**: press and hold a card to move it, drag a corner to resize it. Every combination of cards remembers its arrangement.
 - **Video** from a local file, or a live view of another app's window.
-- **20 cards**, including calendar, system status, device batteries, media control, volume, world clocks, notes, a daily checklist, shortcut keys, timer, clipboard, camera mirror, and Codex and Claude Code usage and status.
+- **21 cards**, including calendar, seven-day forecast, system status, device batteries, media control, volume, world clocks, notes, a daily checklist, shortcut keys, timer, clipboard, camera mirror, and Codex and Claude Code usage and status.
 - **Claude Code permission prompts**: read the full request on the dashboard, then allow or deny it.
 - **A large clock when idle**, with weather, countdowns and the next event.
 
@@ -64,7 +64,7 @@ The database needs a date property and a status (or select) property.
 
 ## Privacy
 
-No account, server or analytics. The Notion token is kept in the macOS keychain and sent only to Notion. Calendars, reminders, notes and layouts stay on your Mac. The usage card reads only numbers from local logs and uses no sign-in. Daydeck contacts Notion, Apple Maps (place lookup), Taiwan's Central Weather Administration and Open-Meteo, and only for features you set up.
+No account, server or analytics. The Notion token is kept in the macOS keychain and sent only to Notion. Calendars, reminders, notes and layouts stay on your Mac. The usage card reads only numbers Codex and Claude Code store locally and uses no sign-in. Daydeck contacts Notion, Apple Maps (place lookup), Apple Weather, Taiwan's Central Weather Administration and Open-Meteo, and only for features you set up. It also asks GitHub once a day for the latest version, sending no personal data. Turn that off under Check for Updates… in the gear menu. An update is installed only when you click, and only if Apple notarized it and the same developer signed it as the app you are running. Copies built from source get a download link instead.
 
 ## Contributing
 
