@@ -40,6 +40,8 @@ open ~/Applications/Daydeck.app
 
 `setup-signing.sh` creates a local signing certificate in your login keychain, so macOS treats every update as the same app and keeps its calendar and reminder permissions. It is optional: without it, leave out `DAYDECK_SIGN_IDENTITY=…`. macOS may ask for your login password the first time it signs.
 
+**With Xcode:** open `Daydeck.xcodeproj` and press Run. The first build downloads the dependencies. If you have an Apple developer account, copy `Config/Local.example.xcconfig` to `Config/Local.xcconfig` and enter your Team ID to sign with your own certificate. Git ignores that file.
+
 With a second display smaller than 1280 × 800 attached, Daydeck opens there in full screen. It is designed around 960 × 540.
 
 ## Set up Notion

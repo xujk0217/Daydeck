@@ -13,6 +13,8 @@ Tools/make-icon.sh                                  # 重新產生圖示
 
 送 PR 前請確認 `Tests/run.sh` 通過。改到版面時，請一併確認 960 × 540 沒有內容被切掉。
 
+也可以直接用 Xcode 打開 `Daydeck.xcodeproj`。資料夾會自動同步，新增程式檔不用改專案檔。簽章設定請放在 `Config/Local.xcconfig`，不要在 Xcode 的 Signing 頁面選團隊，否則 Team ID 會寫進專案檔。
+
 ## 原則
 
 - 介面文字直接、簡短，按鈕寫清楚會發生什麼。

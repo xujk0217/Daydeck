@@ -46,6 +46,8 @@ open ~/Applications/Daydeck.app
 
 `setup-signing.sh` 會在登入鑰匙圈建立一張本機簽章憑證，讓 macOS 把每次更新都當成同一個 App，不會一直重新詢問行事曆和提醒事項的權限。跳過這一步也能建置，把第四行的 `DAYDECK_SIGN_IDENTITY=…` 拿掉即可。第一次簽章時，macOS 可能會要求輸入登入密碼。
 
+**用 Xcode**：打開 `Daydeck.xcodeproj`，按 ▶ 就能執行，第一次會下載相依元件。有 Apple 開發者帳號的話，把 `Config/Local.example.xcconfig` 複製成 `Config/Local.xcconfig` 並填入 Team ID，就會用你的憑證簽署。這個檔案不會進 Git。
+
 接了小於 1280 × 800 的副螢幕時，Daydeck 會自動在那裡全螢幕開啟。設計以 960 × 540 為準，其他尺寸可在「設定 → 螢幕布局」調整。
 
 ## 設定

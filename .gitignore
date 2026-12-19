@@ -3,5 +3,7 @@
 .claude/
 dist/
 *.zip
+xcuserdata/
 *.xcuserstate
+Config/Local.xcconfig
 __pycache__/

@@ -10,8 +10,10 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Tests
         run: Tests/run.sh
       - name: Build
         run: bash build.sh "$RUNNER_TEMP/Daydeck.zip"
+      - name: Build with Xcode
+        run: xcodebuild -project Daydeck.xcodeproj -scheme Daydeck -derivedDataPath "$RUNNER_TEMP/xcode" build

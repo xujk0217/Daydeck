@@ -1,0 +1,6 @@
+// Shared build settings. Builds run on this Mac without any developer account.
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_IDENTITY = -
+
+// Your own team goes in Config/Local.xcconfig, which Git ignores. See Local.example.xcconfig.
+#include? "Local.xcconfig"

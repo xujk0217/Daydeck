@@ -1,0 +1,4 @@
+// Copy to Config/Local.xcconfig and fill in your Team ID, shown at https://developer.apple.com/account under Membership.
+// Setting it here instead of in Xcode's Signing tab keeps it out of the project file.
+DEVELOPMENT_TEAM = XXXXXXXXXX
+CODE_SIGN_IDENTITY = Apple Development

@@ -1,6 +1,6 @@
 # 架構
 
-原生 SwiftUI 與 AppKit，沒有 Xcode 專案檔，由 `build.sh` 直接編譯 `Sources` 底下所有檔案。
+原生 SwiftUI 與 AppKit。可以用 `Daydeck.xcodeproj` 或 `build.sh` 建置，兩者編譯同一個 `Sources`，並共用 `Tools/embed-dependencies.sh` 下載和放入相依元件。
 
 | 位置 | 內容 |
 |---|---|
