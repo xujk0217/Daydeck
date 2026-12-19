@@ -4,9 +4,11 @@ import glob, json, os, platform, re, subprocess, sys
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 work = os.path.join(sys.argv[1], "strings")
 os.makedirs(work, exist_ok=True)
-subprocess.run(["xcrun", "swiftc", *os.environ.get("DAYDECK_SWIFT_FLAGS", "").split(), "-swift-version", "5", "-target", platform.machine() + "-apple-macosx15.0",
+built = subprocess.run(["xcrun", "swiftc", *os.environ.get("DAYDECK_SWIFT_FLAGS", "").split(), "-swift-version", "5", "-target", platform.machine() + "-apple-macosx15.0",
                 "-module-cache-path", os.path.join(sys.argv[1], "cache"), "-module-name", "Daydeck", "-Onone", "-emit-module", "-o", os.path.join(work, "Daydeck.swiftmodule"),
-                "-emit-localized-strings", "-emit-localized-strings-path", work, *glob.glob(os.path.join(root, "Sources/*/*.swift"))], check=True, stderr=subprocess.DEVNULL)
+                "-emit-localized-strings", "-emit-localized-strings-path", work, *glob.glob(os.path.join(root, "Sources/*/*.swift"))], stderr=subprocess.PIPE, text=True)
+if built.returncode:
+    sys.exit("\n".join([line for line in built.stderr.splitlines() if "error:" in line] or [built.stderr[-3000:]]))
 chinese = re.compile("[\u4e00-\u9fff]")
 used, places = set(), set()
 for path in glob.glob(os.path.join(work, "*.stringsdata")):

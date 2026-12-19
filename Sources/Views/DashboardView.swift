@@ -64,7 +64,8 @@ struct DashboardView: View {
     }
     var calm: Bool { watcher.idle && restful }
 
-    var body: some View {
+    // In four steps. As a single expression this takes the compiler longer than some machines allow.
+    private var screen: some View {
         GeometryReader { bounds in
             GlassGroup {
                 VStack(spacing: 9) {
@@ -100,6 +101,10 @@ struct DashboardView: View {
         }
         .animation(.easeInOut(duration: 0.2), value: permissions.waiting.map(\.id))
         .preferredColorScheme(.dark)
+    }
+
+    private var screenWithSheets: some View {
+        screen
         .onChange(of: preview.isShowing) { _, showing in
             if showing {
                 localVideo?.player.pause()
@@ -130,6 +135,10 @@ struct DashboardView: View {
             utilityTimer.onFinish = { [model] in model.announce(L("時間到"), L("倒數計時結束了。")) }
         }
         .sheet(isPresented: $showPanelSettings) { PanelSettings(layout: preferences, reminders: reminders) }
+    }
+
+    private var screenWithReactions: some View {
+        screenWithSheets
         .onChange(of: includeReminders) { _, enabled in if enabled { reminders.reload() } }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             if includeReminders { reminders.reload() }
@@ -165,6 +174,10 @@ struct DashboardView: View {
                 localVideo = nil
             }
         }
+    }
+
+    var body: some View {
+        screenWithReactions
         .fileImporter(isPresented: $choosingVideo, allowedContentTypes: [.movie]) { picked in
             if let url = try? picked.get() { Task { await openVideo(url) } }
         }
