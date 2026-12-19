@@ -71,11 +71,22 @@ enum LocalServices {
         ] + arguments)
     }
 
+    /// Apps do not see the shell's PATH, so this looks where Homebrew, the installer and version managers put Node.js.
+    static func node(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> String? {
+        let manager = FileManager.default
+        let versions = [".nvm/versions/node", ".local/share/fnm/node-versions", "Library/Application Support/fnm/node-versions"].flatMap { folder in
+            let base = home.appendingPathComponent(folder)
+            return ((try? manager.contentsOfDirectory(atPath: base.path)) ?? [])
+                .sorted { $0.compare($1, options: .numeric) == .orderedDescending }
+                .flatMap { [base.appendingPathComponent("\($0)/bin/node").path, base.appendingPathComponent("\($0)/installation/bin/node").path] }
+        }
+        return (["/opt/homebrew/bin/node", "/usr/local/bin/node", home.appendingPathComponent(".volta/bin/node").path] + versions)
+            .first(where: manager.isExecutableFile(atPath:))
+    }
+
     static func sessions() async -> [AgentSession]? {
         guard let resources = Bundle.main.resourceURL else { return nil }
-        let preferred = Bundle.main.object(forInfoDictionaryKey: "DaydeckNodePath") as? String
-        let paths = [preferred, "/opt/homebrew/bin/node", "/usr/local/bin/node"].compactMap { $0 }
-        guard let node = paths.first(where: FileManager.default.isExecutableFile(atPath:)) else { return nil }
+        guard let node = node() else { return nil }
         let cli = resources.appendingPathComponent("AgentWatcher/bin/cli.js").path
         guard let result = await run(URL(fileURLWithPath: node), [cli, "--json", "--private"]),
               result.status == 0,

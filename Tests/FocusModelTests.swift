@@ -29,6 +29,17 @@ import Foundation
         precondition(m.focusMinutes["reminders:b"] == 15 && m.pendingLogs.count == 3 && m.deadline == nil)
         precondition(DashboardModel().pendingLogs.count == 3, "queue survives relaunch")
         for key in ["phase", "remaining", "deadline", "focusTarget", "focusMinutes", "focusLogs", "focusCount", "focusDate"] { d.removeObject(forKey: key) }
+        let old = "daydeck.tests.earlier"
+        d.removeObject(forKey: "daydeck.moved")
+        d.set("new", forKey: "kept")
+        d.setPersistentDomain(["kept": "old", "copied": 7], forName: old)
+        EarlierSettings.move(from: old)
+        precondition(d.string(forKey: "kept") == "new" && d.integer(forKey: "copied") == 7, "earlier settings fill gaps only")
+        d.setPersistentDomain(["late": 1], forName: old)
+        EarlierSettings.move(from: old)
+        precondition(d.object(forKey: "late") == nil, "only once")
+        d.removePersistentDomain(forName: old)
+        for key in ["daydeck.moved", "kept", "copied"] { d.removeObject(forKey: key) }
         print("PASS: completion, relaunch, switching, early finish, reset, reminders, queue")
     }
 }

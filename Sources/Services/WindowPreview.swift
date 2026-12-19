@@ -16,7 +16,7 @@ final class WindowPreview: NSObject, ObservableObject {
         let picker = SCContentSharingPicker.shared
         var configuration = SCContentSharingPickerConfiguration()
         configuration.allowedPickerModes = .singleWindow
-        configuration.excludedBundleIDs = [Bundle.main.bundleIdentifier ?? "local.daydeck.dashboard"]
+        configuration.excludedBundleIDs = [Bundle.main.bundleIdentifier ?? "io.github.xujk0217.daydeck"]
         configuration.allowsChangingSelectedContent = false
         picker.defaultConfiguration = configuration
         if !observing {

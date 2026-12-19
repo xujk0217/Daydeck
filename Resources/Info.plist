@@ -5,7 +5,7 @@
     <key>CFBundleDevelopmentRegion</key><string>zh_TW</string>
     <key>CFBundleExecutable</key><string>Daydeck</string>
     <key>CFBundleIconFile</key><string>Daydeck</string>
-    <key>CFBundleIdentifier</key><string>local.daydeck.dashboard</string>
+    <key>CFBundleIdentifier</key><string>io.github.xujk0217.daydeck</string>
     <key>CFBundleDisplayName</key><string>Daydeck</string>
     <key>CFBundleName</key><string>Daydeck</string>
     <key>CFBundlePackageType</key><string>APPL</string>

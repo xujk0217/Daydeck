@@ -4,7 +4,8 @@ extension DashboardView {
     func masthead(calmHeight: CGFloat) -> some View {
         HStack(alignment: calm ? .top : .center, spacing: calm ? 26 : 12) {
             HStack(alignment: calm ? .center : .firstTextBaseline, spacing: calm ? 26 : 11) {
-                Text(model.clock, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(Locale(identifier: "zh_TW")))
+                // Formatted first: Text would replace the locale with the system's and could drop to a 12-hour clock.
+                Text(model.clock.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(Locale(identifier: "en_GB"))))
                     .font(.system(size: calm ? min(190, calmHeight * 0.9) : 40, weight: calm ? .medium : .semibold, design: .rounded).monospacedDigit())
                     .tracking(calm ? -4 : 0)
                     .fixedSize()

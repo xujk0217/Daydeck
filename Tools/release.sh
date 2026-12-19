@@ -15,6 +15,13 @@ version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$root/
 mkdir -p "$root/dist"
 zip="$root/dist/Daydeck-$version.zip"
 DAYDECK_SIGN_IDENTITY="$identity" bash "$root/build.sh" "$zip"
+check="$(mktemp -d)"
+ditto -x -k "$zip" "$check"
+if grep -rlaF "$HOME" "$check"; then
+    echo "The files above contain paths from this Mac. Nothing was sent." >&2
+    exit 1
+fi
+rm -rf "$check"
 xcrun notarytool submit "$zip" --keychain-profile "$profile" --wait
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT

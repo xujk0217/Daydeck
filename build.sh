@@ -20,9 +20,6 @@ cp "$source_dir/LICENSE" "$resources/LICENSE.txt"
 cp "$source_dir/Resources/Daydeck.icns" "$resources/"
 
 cp "$source_dir/Resources/Info.plist" "$contents/Info.plist"
-if node_path="$(command -v node)"; then
-    /usr/libexec/PlistBuddy -c "Add :DaydeckNodePath string $node_path" "$contents/Info.plist"
-fi
 sources=("$source_dir"/Sources/*/*.swift)
 xcrun swiftc ${DAYDECK_SWIFT_FLAGS:-} -swift-version 5 -target "$(uname -m)-apple-macosx15.0" \
     -module-cache-path "$cache" -O -o "$contents/MacOS/Daydeck" "${sources[@]}"

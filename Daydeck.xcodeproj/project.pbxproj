@@ -172,7 +172,7 @@
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
-				PRODUCT_BUNDLE_IDENTIFIER = local.daydeck.dashboard;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.xujk0217.daydeck;
 				PRODUCT_NAME = Daydeck;
 			};
 			name = Debug;
@@ -187,7 +187,7 @@
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
-				PRODUCT_BUNDLE_IDENTIFIER = local.daydeck.dashboard;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.xujk0217.daydeck;
 				PRODUCT_NAME = Daydeck;
 			};
 			name = Release;

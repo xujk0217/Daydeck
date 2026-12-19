@@ -22,7 +22,13 @@ More pictures are in the [Chinese README](README.md).
 
 ## Install
 
-There is no ready-made download yet, so build it from source. You need:
+Download `Daydeck-*.zip` from [Releases](https://github.com/xujk0217/Daydeck/releases/latest), unzip it, move `Daydeck.app` to Applications and open it. The download is notarized by Apple and needs an Apple silicon Mac with macOS 15 or later. Liquid Glass needs macOS 26, and the agent status card needs Node.js 18 or later.
+
+With a second display smaller than 1280 × 800 attached, Daydeck opens there in full screen. It is designed around 960 × 540.
+
+### Build from source
+
+You need:
 
 - macOS 15 or later (Liquid Glass needs macOS 26)
 - Xcode with the macOS 26 SDK
@@ -41,8 +47,6 @@ open ~/Applications/Daydeck.app
 `setup-signing.sh` creates a local signing certificate in your login keychain, so macOS treats every update as the same app and keeps its calendar and reminder permissions. It is optional: without it, leave out `DAYDECK_SIGN_IDENTITY=…`. macOS may ask for your login password the first time it signs.
 
 **With Xcode:** open `Daydeck.xcodeproj` and press Run. The first build downloads the dependencies. If you have an Apple developer account, copy `Config/Local.example.xcconfig` to `Config/Local.xcconfig` and enter your Team ID to sign with your own certificate. Git ignores that file.
-
-With a second display smaller than 1280 × 800 attached, Daydeck opens there in full screen. It is designed around 960 × 540.
 
 ## Set up Notion
 

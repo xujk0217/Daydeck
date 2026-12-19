@@ -29,6 +29,17 @@ import Foundation
         let h = try! FileHandle(forWritingTo: one); h.seekToEndOfFile(); h.write(Data(partial.dropFirst(60).utf8)); try! h.close()
         r = await reader.read(now: now); precondition(r.claudeTokens == 21 && r.codexTokens == 100, "\(r)")
         try? FileManager.default.removeItem(at: home)
+        // Version managers: the newest version wins, numerically rather than alphabetically.
+        if !["/opt/homebrew/bin/node", "/usr/local/bin/node"].contains(where: FileManager.default.isExecutableFile(atPath:)) {
+            let user = URL(fileURLWithPath: ProcessInfo.processInfo.environment["TMPDIR"]!).appendingPathComponent(UUID().uuidString)
+            precondition(LocalServices.node(home: user) == nil)
+            for version in ["v9.1.0", "v20.2.0"] {
+                let bin = user.appendingPathComponent(".nvm/versions/node/\(version)/bin")
+                try! FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
+                FileManager.default.createFile(atPath: bin.path + "/node", contents: Data(), attributes: [.posixPermissions: 0o755])
+            }
+            precondition(LocalServices.node(home: user)!.contains("v20.2.0"))
+        }
         print("PASS: batteries, processes, quota windows, usage logs")
     }
 }

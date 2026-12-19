@@ -6,6 +6,7 @@ enum Daydeck {
     static func main() {
         // Started by Claude Code as a hook: pass the question on and leave, without opening a window.
         if CommandLine.arguments.contains(PermissionSocket.flag) { PermissionHook.run(); return }
+        EarlierSettings.move(from: "local.daydeck.dashboard")
         let app = NSApplication.shared
         let delegate = DashboardWindow()
         app.setActivationPolicy(.regular)

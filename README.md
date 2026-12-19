@@ -28,7 +28,13 @@
 
 ## 安裝
 
-目前要自己從原始碼建置，需要：
+從 [Releases](https://github.com/xujk0217/Daydeck/releases/latest) 下載 `Daydeck-*.zip`，解壓縮後把 `Daydeck.app` 放進「應用程式」，打開即可。下載版經過 Apple 公證，需要 Apple 晶片的 Mac 和 macOS 15 以上，Liquid Glass 需要 macOS 26。Agent 狀態卡片另外需要 Node.js 18 以上。
+
+接了小於 1280 × 800 的副螢幕時，Daydeck 會自動在那裡全螢幕開啟。設計以 960 × 540 為準，其他尺寸可在「設定 → 螢幕布局」調整。
+
+### 從原始碼建置
+
+需要：
 
 - macOS 15 以上（Liquid Glass 需要 macOS 26）
 - 含 macOS 26 SDK 的 Xcode
@@ -47,8 +53,6 @@ open ~/Applications/Daydeck.app
 `setup-signing.sh` 會在登入鑰匙圈建立一張本機簽章憑證，讓 macOS 把每次更新都當成同一個 App，不會一直重新詢問行事曆和提醒事項的權限。跳過這一步也能建置，把第四行的 `DAYDECK_SIGN_IDENTITY=…` 拿掉即可。第一次簽章時，macOS 可能會要求輸入登入密碼。
 
 **用 Xcode**：打開 `Daydeck.xcodeproj`，按 ▶ 就能執行，第一次會下載相依元件。有 Apple 開發者帳號的話，把 `Config/Local.example.xcconfig` 複製成 `Config/Local.xcconfig` 並填入 Team ID，就會用你的憑證簽署。這個檔案不會進 Git。
-
-接了小於 1280 × 800 的副螢幕時，Daydeck 會自動在那裡全螢幕開啟。設計以 960 × 540 為準，其他尺寸可在「設定 → 螢幕布局」調整。
 
 ## 設定
 
@@ -90,7 +94,7 @@ Daydeck 沒有帳號、伺服器或使用統計。
 ## 已知限制
 
 - 介面目前只有繁體中文。
-- 還沒有可直接下載的版本。
+- 下載版只支援 Apple 晶片。Intel Mac 可以從原始碼建置，但沒有測試過。
 - 媒體遙控使用 macOS 的私有 API，系統更新後可能失效。
 - 中央氣象署的資料來自其網站的公開檔案，網站改版時可能需要更新。
 
