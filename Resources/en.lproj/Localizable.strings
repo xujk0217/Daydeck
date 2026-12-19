@@ -2,6 +2,7 @@
 "%@ %lld 分鐘" = "%@, %lld min";
 "%@ · 專注 %lld 分鐘" = "%@ · Focused for %lld min";
 "%@ 專注 %lld 分鐘" = "%@: %lld min of focus";
+"%@ 後可更新" = "Update from %@";
 "%@ 最近沒有留下額度資料，用過一次後就會出現。" = "No recent %@ quota data. It appears after you use it once.";
 "%@ 格 · 已排 %lld / %lld" = "%@ grid · %lld / %lld used";
 "%@ 狀態：%@" = "%@, status: %@";
@@ -327,6 +328,7 @@
 "此裝置不提供音量控制" = "This device has no volume control";
 "每天自動檢查" = "Check every day";
 "每天重新開始的待辦" = "A list that starts fresh every day";
+"每小時自動更新一次，手動更新要間隔半小時" = "Updates every hour. You can update by hand every half hour";
 "每日清單" = "Daily checklist";
 "每週" = "weekly";
 "毛毛雨" = "Drizzle";

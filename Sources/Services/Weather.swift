@@ -2,6 +2,8 @@ import AppKit
 import Combine
 import MapKit
 
+private let hourly: TimeInterval = 3_600
+
 /// Apple Weather first, where the build is allowed to use it. Then the Central Weather Administration for Taiwan,
 /// and Open-Meteo for everywhere else.
 /// Places are looked up with Apple Maps.
@@ -44,8 +46,8 @@ final class WeatherStore: ObservableObject {
 
         /// When this was read, once it is older than a normal refresh. Includes the date if that was not today.
         func age(at now: Date) -> String? {
-            guard now.timeIntervalSince(fetched) > 1_500 else { return nil }
-            let time = fetched.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(Locale(identifier: "en_GB")))
+            guard now.timeIntervalSince(fetched) > hourly + 300 else { return nil }
+            let time = WeatherStore.clock(fetched)
             if Calendar.current.isDate(fetched, inSameDayAs: now) { return time }
             return fetched.formatted(.dateTime.month(.defaultDigits).day().locale(AppLanguage.locale)) + " " + time
         }
@@ -69,6 +71,8 @@ final class WeatherStore: ObservableObject {
     }
 
     func select(_ value: Place?) {
+        // Choosing the same place again is no reason to ask sooner.
+        guard value != place else { return reload() }
         place = value
         report = nil
         error = nil
@@ -78,21 +82,40 @@ final class WeatherStore: ObservableObject {
         Task { await refresh() }
     }
 
-    func reload() {
-        lastAttempt = nil
-        Task { await refresh() }
+    nonisolated static func clock(_ date: Date) -> String {
+        date.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(Locale(identifier: "en_GB")))
     }
 
-    /// Safe to call often. Fetches at most every 15 minutes, or every 2 minutes after a failure.
-    func refresh() async {
+    /// Asks again on the user's behalf, at most every half hour.
+    func reload() { Task { await refresh(manual: true) } }
+
+    /// A reading saved by an earlier version has no forecast, so it does not hold back the first request.
+    private var lastRead: Date? { report?.days == nil && lastAttempt == nil ? nil : report?.fetched }
+
+    /// When the user may ask again. Nil when that is now.
+    func nextReload(at now: Date) -> Date? {
+        Self.wait(read: lastRead, attempt: lastAttempt, failed: error != nil, manual: true, now: now)
+    }
+
+    /// Nil when a request may go out. The saved reading counts too, so reopening the app does not ask sooner.
+    nonisolated static func wait(read: Date?, attempt: Date?, failed: Bool, manual: Bool, now: Date) -> Date? {
+        var next = Date.distantPast
+        if let read, read <= now { next = read.addingTimeInterval(manual ? 1_800 : hourly) }
+        // A failed request brought nothing, so it may be repeated sooner.
+        if failed, let attempt, attempt <= now { next = max(manual ? .distantPast : next, attempt.addingTimeInterval(120)) }
+        return next > now ? next : nil
+    }
+
+    /// Safe to call often. Asks once an hour, or every 2 minutes after a failure.
+    func refresh(manual: Bool = false) async {
         guard let place, !refreshing else { return }
-        if let lastAttempt, Date().timeIntervalSince(lastAttempt) < (error == nil ? 900 : 120) { return }
+        guard Self.wait(read: lastRead, attempt: lastAttempt, failed: error != nil, manual: manual, now: Date()) == nil else { return }
         lastAttempt = Date()
         refreshing = true
         defer {
             refreshing = false
             // The place changed while this was loading, so fetch again for the new one.
-            if place != self.place { reload() }
+            if place != self.place { Task { await refresh() } }
         }
         if AppleWeather.isAllowed, let next = try? await AppleWeather.report(latitude: place.latitude, longitude: place.longitude) {
             if place == self.place { show(next) }

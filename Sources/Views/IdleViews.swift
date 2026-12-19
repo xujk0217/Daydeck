@@ -163,7 +163,12 @@ struct WeatherPopover: View {
             Spacer()
             WeatherSource(report: weather.report)
             if weather.refreshing { ProgressView().controlSize(.small) }
-            Button("更新", action: weather.reload).controlSize(.small).disabled(weather.refreshing || weather.place == nil)
+            TimelineView(.periodic(from: .now, by: 20)) { context in
+                let next = weather.nextReload(at: context.date)
+                Button(next.map { L("\(WeatherStore.clock($0)) 後可更新") } ?? L("更新"), action: weather.reload)
+                    .controlSize(.small).disabled(weather.refreshing || weather.place == nil || next != nil)
+                    .help("每小時自動更新一次，手動更新要間隔半小時")
+            }
         }
     }
 

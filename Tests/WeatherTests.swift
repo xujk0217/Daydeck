@@ -3,6 +3,17 @@ import Foundation
     static func main() async {
         let now = Calendar.current.date(bySettingHour: 23, minute: 0, second: 0, of: Date())!
         for (t, s) in [("晴", "moon.stars.fill"), ("晴時多雲", "cloud.moon.fill"), ("雷陣雨", "cloud.bolt.rain.fill"), ("Partly Cloudy", "cloud.moon.fill"), ("陣雨", "cloud.rain.fill"), ("陰短暫陣雨", "cloud.rain.fill"), ("陰時多雲", "cloud.fill"), ("多雲時晴", "cloud.moon.fill")] { precondition(WeatherSymbol.named(t, day: false) == s, t) }
+        // Hourly by itself, half-hourly by hand, two minutes after a failure.
+        do {
+            let t = Date()
+            func free(_ read: Double?, attempt: Double? = nil, failed: Bool = false, manual: Bool = false) -> Bool {
+                WeatherStore.wait(read: read.map { t.addingTimeInterval(-$0) }, attempt: attempt.map { t.addingTimeInterval(-$0) }, failed: failed, manual: manual, now: t) == nil
+            }
+            precondition(free(nil) && !free(3_590) && free(3_600) && !free(1_790, manual: true) && free(1_800, manual: true))
+            precondition(!free(nil, attempt: 60, failed: true) && free(nil, attempt: 120, failed: true))
+            precondition(!free(4_000, attempt: 60, failed: true) && free(4_000, attempt: 130, failed: true) && !free(4_000, attempt: 60, failed: true, manual: true))
+            precondition(free(-600), "a reading from the future, after the clock was set back, blocks nothing")
+        }
         print("PASS: weather pictures")
         func old(_ seconds: Double) -> String? { WeatherStore.Report(temperature: 20, high: nil, low: nil, rain: nil, summary: "", symbol: "", source: "", fetched: now.addingTimeInterval(-seconds)).age(at: now) }
         precondition(old(600) == nil && old(7200) == "21:00" && old(90_000)!.hasSuffix(" 22:00") && old(90_000)!.contains("/"), "\(String(describing: old(90_000)))")
