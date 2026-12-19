@@ -1,0 +1,7 @@
+.DS_Store
+.build/
+.claude/
+dist/
+*.zip
+*.xcuserstate
+__pycache__/

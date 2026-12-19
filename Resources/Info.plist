@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key><string>zh_TW</string>
+    <key>CFBundleExecutable</key><string>Daydeck</string>
+    <key>CFBundleIconFile</key><string>Daydeck</string>
+    <key>CFBundleIdentifier</key><string>local.daydeck.dashboard</string>
+    <key>CFBundleDisplayName</key><string>Daydeck</string>
+    <key>CFBundleName</key><string>Daydeck</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>0.2.0</string>
+    <key>CFBundleVersion</key><string>2</string>
+    <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
+    <key>NSHumanReadableCopyright</key><string>MIT License</string>
+    <key>LSMinimumSystemVersion</key><string>15.0</string>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSRemindersFullAccessUsageDescription</key>
+    <string>Daydeck 需要存取 Apple 提醒事項，才能顯示、新增和更新任務。</string>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>Daydeck 讀取 Apple 行事曆，以顯示未來七天的行程。</string>
+    <key>NSCameraUsageDescription</key>
+    <string>Daydeck 在你打開相機鏡像時，顯示本機的即時相機畫面。</string>
+</dict>
+</plist>

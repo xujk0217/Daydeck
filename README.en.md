@@ -1,0 +1,63 @@
+<p align="center"><img src="Docs/images/icon.png" width="128" alt="Daydeck icon"></p>
+<h1 align="center">Daydeck</h1>
+<p align="center">A dashboard for the small screen next to your Mac.<br>Tasks, pomodoro, calendar, system status, music and video at a glance.</p>
+<p align="center"><a href="README.md">繁體中文</a> · <b>English</b></p>
+
+![Home page](Docs/images/home.png)
+
+<sub>Screenshots use demo data. On macOS 26 the cards are real Liquid Glass. The interface is in Traditional Chinese only for now.</sub>
+
+## What it does
+
+- **Tasks** from a Notion database and Apple Reminders in one list, overdue first. Add, reschedule and change status in place.
+- **Pomodoro** started from any task. The date and minutes are written back to that Notion page. The edge of the screen glows softly when time is up.
+- **Pages** for home, focus, coding, today, controls and video, plus your own. Each keeps its own layout.
+- **Layout like Control Center**: press and hold a card to move it, drag a corner to resize it. Every combination of cards remembers its arrangement.
+- **Video** from a local file, or a live view of another app's window.
+- **20 cards**, including calendar, system status, device batteries, media control, volume, world clocks, notes, a daily checklist, shortcut keys, timer, clipboard, camera mirror, and Codex and Claude Code usage and status.
+- **Claude Code permission prompts**: read the full request on the dashboard, then allow or deny it.
+- **A large clock when idle**, with weather, countdowns and the next event.
+
+More pictures are in the [Chinese README](README.md).
+
+## Install
+
+There is no ready-made download yet, so build it from source. You need:
+
+- macOS 15 or later (Liquid Glass needs macOS 26)
+- Xcode with the macOS 26 SDK
+- CMake (`brew install cmake`)
+- Node.js 18 or later, only for the agent status card
+
+```sh
+git clone https://github.com/xujk0217/Daydeck.git
+cd Daydeck
+bash Tools/setup-signing.sh
+DAYDECK_SIGN_IDENTITY="Daydeck Local Signing" bash build.sh dist/Daydeck.zip
+mkdir -p ~/Applications && ditto -x -k dist/Daydeck.zip ~/Applications
+open ~/Applications/Daydeck.app
+```
+
+`setup-signing.sh` creates a local signing certificate in your login keychain, so macOS treats every update as the same app and keeps its calendar and reminder permissions. It is optional: without it, leave out `DAYDECK_SIGN_IDENTITY=…`. macOS may ask for your login password the first time it signs.
+
+With a second display smaller than 1280 × 800 attached, Daydeck opens there in full screen. It is designed around 960 × 540.
+
+## Set up Notion
+
+The database needs a date property and a status (or select) property.
+
+1. Create an internal [Notion connection](https://www.notion.so/my-integrations) that can read, update and insert content, and copy its token.
+2. Open your task database, add the connection under **⋯ → Connections**, and copy the database link.
+3. Paste both into **gear → Notion 連線** (Notion connection). Properties are matched automatically and can be changed.
+
+## Privacy
+
+No account, server or analytics. The Notion token is kept in the macOS keychain and sent only to Notion. Calendars, reminders, notes and layouts stay on your Mac. The usage card reads only numbers from local logs and uses no sign-in. Daydeck contacts Notion, Apple Maps (place lookup), Taiwan's Central Weather Administration and Open-Meteo, and only for features you set up.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Translations are welcome.
+
+## License
+
+[MIT](LICENSE). Third-party projects and data sources are listed in [THIRD_PARTY.md](THIRD_PARTY.md). Pages, templates and some card ideas come from [PhoneBox](https://github.com/ersinkoc/phonebox). Daydeck is not affiliated with Notion, Apple, Anthropic or OpenAI.

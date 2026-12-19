@@ -1,0 +1,25 @@
+# 參與 Daydeck
+
+問題回報請附上 macOS 版本、螢幕尺寸和重現步驟。截圖前請先遮住任務和行程內容。
+
+## 開發
+
+```sh
+Tests/run.sh                                        # 全部測試，不連網，也不讀取你的帳號
+bash build.sh dist/Daydeck.zip                      # 建置
+python3 Tools/screenshots/render.py Docs/images     # 重新產生截圖
+Tools/make-icon.sh                                  # 重新產生圖示
+```
+
+送 PR 前請確認 `Tests/run.sh` 通過。改到版面時，請一併確認 960 × 540 沒有內容被切掉。
+
+## 原則
+
+- 介面文字直接、簡短，按鈕寫清楚會發生什麼。
+- 權杖、行程和任務內容不寫進紀錄、測試或截圖。
+- 會連到新服務的功能要由使用者自己開啟，並寫進 README 的隱私段落。
+- 權限請求的「允許」只能來自使用者的實體點按，不接受自動核准。
+
+## 發布
+
+`Tools/release.sh` 會用 Developer ID 簽署並送 Apple 公證，前置步驟寫在檔案開頭。
