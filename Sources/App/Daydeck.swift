@@ -21,29 +21,29 @@ final class DashboardWindow: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "結束 Daydeck", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        let editMenu = NSMenu(title: "編輯")
-        editMenu.addItem(withTitle: "剪下", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        editMenu.addItem(withTitle: "複製", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        editMenu.addItem(withTitle: "貼上", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-        editMenu.addItem(withTitle: "全選", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
-        let windowMenu = NSMenu(title: "視窗")
-        windowMenu.addItem(withTitle: "移到小螢幕", action: #selector(moveToSmallDisplay), keyEquivalent: "m")
-        windowMenu.addItem(withTitle: "切換全螢幕", action: #selector(toggleFullscreen), keyEquivalent: "f")
+        appMenu.addItem(withTitle: L("結束 Daydeck"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let editMenu = NSMenu(title: L("編輯"))
+        editMenu.addItem(withTitle: L("剪下"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: L("複製"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: L("貼上"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(withTitle: L("全選"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        let windowMenu = NSMenu(title: L("視窗"))
+        windowMenu.addItem(withTitle: L("移到小螢幕"), action: #selector(moveToSmallDisplay), keyEquivalent: "m")
+        windowMenu.addItem(withTitle: L("切換全螢幕"), action: #selector(toggleFullscreen), keyEquivalent: "f")
             .keyEquivalentModifierMask = [.command, .control]
-        let pageMenu = NSMenu(title: "頁面")
-        pageMenu.addItem(withTitle: "下一頁", action: #selector(turnPage), keyEquivalent: "]").tag = 1
-        pageMenu.addItem(withTitle: "上一頁", action: #selector(turnPage), keyEquivalent: "[").tag = -1
+        let pageMenu = NSMenu(title: L("頁面"))
+        pageMenu.addItem(withTitle: L("下一頁"), action: #selector(turnPage), keyEquivalent: "]").tag = 1
+        pageMenu.addItem(withTitle: L("上一頁"), action: #selector(turnPage), keyEquivalent: "[").tag = -1
         pageMenu.addItem(.separator())
         for number in 1...9 {
-            pageMenu.addItem(withTitle: "第 \(number) 頁", action: #selector(showPage), keyEquivalent: "\(number)").tag = number - 1
+            pageMenu.addItem(withTitle: L("第 \(number) 頁"), action: #selector(showPage), keyEquivalent: "\(number)").tag = number - 1
         }
-        let pageItem = NSMenuItem(title: "頁面", action: nil, keyEquivalent: "")
+        let pageItem = NSMenuItem(title: L("頁面"), action: nil, keyEquivalent: "")
         pageItem.submenu = pageMenu
         let menu = NSMenu()
         let appItem = NSMenuItem()
-        let editItem = NSMenuItem(title: "編輯", action: nil, keyEquivalent: "")
-        let windowItem = NSMenuItem(title: "視窗", action: nil, keyEquivalent: "")
+        let editItem = NSMenuItem(title: L("編輯"), action: nil, keyEquivalent: "")
+        let windowItem = NSMenuItem(title: L("視窗"), action: nil, keyEquivalent: "")
         appItem.submenu = appMenu
         editItem.submenu = editMenu
         windowItem.submenu = windowMenu

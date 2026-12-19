@@ -16,9 +16,9 @@ enum Notion {
 
     /// Reads the database behind a link and works out which properties to use.
     static func inspect(_ link: String, token: String) async throws -> NotionDatabase {
-        guard let id = NotionDatabase.identifier(in: link) else { throw ServiceError("這不像 Notion 資料庫的連結。請在資料庫頁面按「⋯ → 複製連結」。") }
+        guard let id = NotionDatabase.identifier(in: link) else { throw ServiceError(L("這不像 Notion 資料庫的連結。請在資料庫頁面按「⋯ → 複製連結」。")) }
         let database = try await request("databases/\(id)", method: "GET", token: token)
-        guard let source = (database["data_sources"] as? [[String: Any]])?.first?["id"] as? String else { throw ServiceError("無法讀取這個資料庫。") }
+        guard let source = (database["data_sources"] as? [[String: Any]])?.first?["id"] as? String else { throw ServiceError(L("無法讀取這個資料庫。")) }
         let schema = try await request("data_sources/\(source)", method: "GET", token: token)
         let title = (database["title"] as? [[String: Any]] ?? []).compactMap { $0["plain_text"] as? String }.joined()
         let properties = (schema["properties"] as? [String: [String: Any]] ?? [:]).map { name, value -> NotionDatabase.Property in
@@ -30,8 +30,8 @@ enum Notion {
             let groups = (detail?["groups"] as? [[String: Any]] ?? []).map { ($0["option_ids"] as? [String] ?? []).compactMap { names[$0] } }
             return .init(name: name, type: type, options: options.compactMap { $0["name"] as? String }, groups: groups)
         }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        guard let result = NotionDatabase(source: source, link: link, title: title.isEmpty ? "未命名資料庫" : title, properties: properties) else {
-            throw ServiceError("這個資料庫需要一個「日期」欄位，以及一個「狀態」或「選項」欄位，才能當成任務使用。")
+        guard let result = NotionDatabase(source: source, link: link, title: title.isEmpty ? L("未命名資料庫") : title, properties: properties) else {
+            throw ServiceError(L("這個資料庫需要一個「日期」欄位，以及一個「狀態」或「選項」欄位，才能當成任務使用。"))
         }
         return result
     }
@@ -54,7 +54,7 @@ enum Notion {
             if let cursor { body["start_cursor"] = cursor }
             let result = try await request("data_sources/\(database.source)/query", method: "POST", token: token, body: body)
             guard let rows = result["results"] as? [[String: Any]] else {
-                throw ServiceError("無法讀取 Notion 任務。")
+                throw ServiceError(L("無法讀取 Notion 任務。"))
             }
             tasks += rows.compactMap { parseTask($0, database) }
             cursor = result["next_cursor"] as? String
@@ -64,7 +64,7 @@ enum Notion {
 
     static func update(_ task: NotionTask, edit: Edit, in database: NotionDatabase, token: String) async throws -> NotionTask {
         guard let pageID = task.pageID, let id = UUID(uuidString: pageID) else {
-            throw ServiceError("請先同步 Notion，取得任務資料。")
+            throw ServiceError(L("請先同步 Notion，取得任務資料。"))
         }
         let change: [String: Any]
         switch edit {
@@ -75,7 +75,7 @@ enum Notion {
         }
         let result = try await request("pages/\(id.uuidString.lowercased())", method: "PATCH",
                                        token: token, body: ["properties": change])
-        guard let updated = parseTask(result, database) else { throw ServiceError("Notion 更新後未傳回任務。請重新同步。") }
+        guard let updated = parseTask(result, database) else { throw ServiceError(L("Notion 更新後未傳回任務。請重新同步。")) }
         return updated
     }
 
@@ -89,23 +89,25 @@ enum Notion {
             ]
         ])
         guard let task = parseTask(result, database) else {
-            throw ServiceError("Notion 回覆成功，但無法讀取新增的任務。請先同步確認。")
+            throw ServiceError(L("Notion 回覆成功，但無法讀取新增的任務。請先同步確認。"))
         }
         return task
     }
 
-    private static let logTitle = "專注紀錄"
+    /// Both names are recognised, so changing the language never starts a second log.
+    private static let logTitles = ["專注紀錄", "Focus log"]
+    private static var logTitle: String { logTitles[AppLanguage.isChinese ? 0 : 1] }
 
     /// Adds one line to a toggle named 專注紀錄 in the task page, creating the toggle the first time.
     /// Existing content is never changed. A line that is already there is left alone, so retries are safe.
     static func appendFocus(_ line: String, to pageID: String, token: String) async throws {
         guard let id = UUID(uuidString: pageID)?.uuidString.lowercased() else {
-            throw ServiceError("請先同步 Notion，取得任務資料。")
+            throw ServiceError(L("請先同步 Notion，取得任務資料。"))
         }
         func text(_ value: String) -> [[String: Any]] { [["type": "text", "text": ["content": value]]] }
         let entry: [String: Any] = ["type": "bulleted_list_item", "bulleted_list_item": ["rich_text": text(line)]]
         let existing = try await children(of: id, token: token).first {
-            $0["type"] as? String == "toggle" && plainText($0) == logTitle
+            $0["type"] as? String == "toggle" && logTitles.contains(plainText($0))
         }
         guard let toggle = existing?["id"] as? String else {
             let block: [String: Any] = ["type": "toggle", "toggle": ["rich_text": text(logTitle), "children": [entry]]]
@@ -122,7 +124,7 @@ enum Notion {
         repeat {
             let start = cursor.map { "&start_cursor=\($0)" } ?? ""
             let result = try await request("blocks/\(id)/children?page_size=100\(start)", method: "GET", token: token)
-            guard let rows = result["results"] as? [[String: Any]] else { throw ServiceError("無法讀取 Notion 頁面內容。") }
+            guard let rows = result["results"] as? [[String: Any]] else { throw ServiceError(L("無法讀取 Notion 頁面內容。")) }
             blocks += rows
             cursor = result["next_cursor"] as? String
         } while cursor != nil
@@ -155,7 +157,7 @@ enum Notion {
             .compactMap { $0["plain_text"] as? String }.joined()
         let status = database.canonical((props[database.statusProperty]?[database.statusType] as? [String: Any])?["name"] as? String)
         let date = props[database.dateProperty]?["date"] as? [String: Any]
-        return NotionTask(Name: title.isEmpty ? "未命名任務" : title, Status: status, due: date?["start"] as? String,
+        return NotionTask(Name: title.isEmpty ? L("未命名任務") : title, Status: status, due: date?["start"] as? String,
                           url: url, pageID: id, dueEnd: date?["end"] as? String, dueZone: date?["time_zone"] as? String)
     }
 
@@ -173,20 +175,20 @@ enum Notion {
         switch code {
         case 200...299:
             guard let result = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-                throw ServiceError("Notion 回應格式異常。")
+                throw ServiceError(L("Notion 回應格式異常。"))
             }
             return result
-        case 401: throw ServiceError("Notion 權杖失效，請重新連接。")
+        case 401: throw ServiceError(L("Notion 權杖失效，請重新連接。"))
         case 403, 404:
             if method == "POST", path == "pages" {
-                throw ServiceError("請在 Notion 的連線設定開啟「新增內容」，並確認資料庫已加入這個連線。")
+                throw ServiceError(L("請在 Notion 的連線設定開啟「新增內容」，並確認資料庫已加入這個連線。"))
             }
             if path.hasPrefix("blocks/") {
-                throw ServiceError("無法寫入專注紀錄。請在 Notion 的連線設定開啟「讀取內容」和「新增內容」。")
+                throw ServiceError(L("無法寫入專注紀錄。請在 Notion 的連線設定開啟「讀取內容」和「新增內容」。"))
             }
-            throw ServiceError("Notion 找不到這個資料庫，或連線沒有權限。請在資料庫的「⋯ → 連線」加入你的連線，並確認它能讀取和更新內容。")
-        case 429: throw ServiceError("Notion 暫時限制請求，稍後可重試。")
-        default: throw ServiceError("Notion 暫時無法處理請求（HTTP \(code)）。")
+            throw ServiceError(L("Notion 找不到這個資料庫，或連線沒有權限。請在資料庫的「⋯ → 連線」加入你的連線，並確認它能讀取和更新內容。"))
+        case 429: throw ServiceError(L("Notion 暫時限制請求，稍後可重試。"))
+        default: throw ServiceError(L("Notion 暫時無法處理請求（HTTP \(code)）。"))
         }
     }
 }
@@ -218,7 +220,7 @@ enum NotionKeychain {
             status = SecItemAdd(item as CFDictionary, nil)
         }
         guard status == errSecSuccess else {
-            throw Notion.ServiceError("無法儲存到 macOS 鑰匙圈（\(status)）。")
+            throw Notion.ServiceError(L("無法儲存到 macOS 鑰匙圈（\(status)）。"))
         }
     }
 

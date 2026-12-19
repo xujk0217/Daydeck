@@ -4,7 +4,7 @@ extension DashboardView {
     func focusPanel(shape: CardShape, clock: CGFloat) -> some View {
         let color = model.phase == .focus ? Color.white : accent
         let label = HStack(spacing: 4) {
-            Label(model.focusTarget?.name ?? "番茄鐘", systemImage: "timer").lineLimit(1)
+            Label(model.focusTarget?.name ?? L("番茄鐘"), systemImage: "timer").lineLimit(1).minimumScaleFactor(0.7)
                 .foregroundStyle(model.focusTarget == nil ? subdued : .white)
             if model.focusTarget != nil && shape != .wide {
                 Button(action: model.clearFocusTarget) {
@@ -14,7 +14,7 @@ extension DashboardView {
             }
         }
         .font(.system(size: 13, weight: .semibold))
-        .help(model.focusTarget?.name ?? "番茄鐘")
+        .help(model.focusTarget?.name ?? L("番茄鐘"))
         return Group {
             switch shape {
             case .portrait:
@@ -86,9 +86,9 @@ extension DashboardView {
             .accessibilityLabel(running ? "暫停番茄鐘" : "開始\(model.phase.label)")
             .help(running ? "暫停" : "開始\(model.phase.label)")
             if model.focusTarget != nil && model.partialMinutes > 0 {
-                iconButton("checkmark", "提早結束並記錄 \(model.partialMinutes) 分鐘", action: model.finishEarly)
+                iconButton("checkmark", L("提早結束並記錄 \(model.partialMinutes) 分鐘"), action: model.finishEarly)
             }
-            iconButton("arrow.counterclockwise", "重設番茄鐘，不記錄", action: model.reset)
+            iconButton("arrow.counterclockwise", L("重設番茄鐘，不記錄"), action: model.reset)
         }
     }
 
@@ -104,9 +104,9 @@ extension DashboardView {
     var focusCompleted: some View {
         let total = model.focusTarget.flatMap { model.focusMinutes[$0.id] }
         let text = model.focusNotice
-            ?? (model.focusError != nil ? "\(model.pendingLogs.count) 筆紀錄還沒寫入 Notion" : nil)
-            ?? total.map { "這項累計 \($0) 分鐘 · 今日 \(model.focusCount) 輪" }
-            ?? "今日完成 \(model.focusCount) 輪專注"
+            ?? (model.focusError != nil ? L("\(model.pendingLogs.count) 筆紀錄還沒寫入 Notion") : nil)
+            ?? total.map { L("這項累計 \($0) 分鐘 · 今日 \(model.focusCount) 輪") }
+            ?? L("今日完成 \(model.focusCount) 輪專注")
         return Text(text).lineLimit(1)
             .font(.system(size: 10, weight: .medium))
             .foregroundStyle(model.focusNotice == nil && model.focusError != nil ? warning : subdued)
@@ -152,20 +152,20 @@ extension DashboardView {
             if narrow {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 4) {
                     inlineMetric("CPU", percentage(system.cpu.last))
-                    inlineMetric("記憶體", percentage(system.memory))
-                    inlineMetric("可用", diskLabel)
+                    inlineMetric(L("記憶體"), percentage(system.memory))
+                    inlineMetric(L("可用"), diskLabel)
                     if let power = system.power {
-                        inlineMetric(power.connected ? "接電" : "電池", "\(power.percent)%")
+                        inlineMetric(power.connected ? L("接電") : L("電池"), "\(power.percent)%")
                     }
                 }
             } else {
                 HStack(spacing: 6) {
                     metric("CPU", value: percentage(system.cpu.last), compact: compact)
-                    metric("記憶體", value: percentage(system.memory), compact: compact)
+                    metric(L("記憶體"), value: percentage(system.memory), compact: compact)
                         .help("根據活躍、常駐及壓縮記憶體估算")
-                    metric("磁碟可用", value: diskLabel, compact: compact)
+                    metric(L("磁碟可用"), value: diskLabel, compact: compact)
                     if let power = system.power {
-                        metric(power.connected ? "接電" : "電池", value: "\(power.percent)%", compact: compact)
+                        metric(power.connected ? L("接電") : L("電池"), value: "\(power.percent)%", compact: compact)
                     }
                 }
             }

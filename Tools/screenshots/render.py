@@ -1,6 +1,6 @@
 """Renders the dashboard with made-up data, for the pictures in Docs/images.
 
-Usage: python3 Tools/screenshots/render.py <output folder>
+Usage: python3 Tools/screenshots/render.py <output folder> [en]
 Reads no account, calendar, reminder or token. System glass cannot be captured off screen, so a plain
 translucent fill stands in for it.
 """
@@ -59,6 +59,19 @@ import Foundation
 }
 ''')
 shutil.copy(here / "Harness.swift", tmp)
+english = "en" in sys.argv[2:]
+if english:
+    words = {"整理讀書會筆記": "Tidy up reading notes", "回覆實習面試信": "Reply about the interview", "期末報告": "Final report", "歸還圖書館的書": "Return library books",
+             "訂回家的車票": "Book the train home", "買貓飼料": "Buy cat food", "想看的電影清單": "Films to watch", "小組討論": "Group meeting", "校慶": "Open day", "資料結構": "Data structures",
+             "和家人吃飯": "Dinner with family", "喝八杯水": "Drink eight glasses of water", "背二十個單字": "Learn twenty words", "運動三十分鐘": "Exercise for 30 minutes",
+             "開始工作": "Start work", 'summary: "雨"': 'summary: "Rain"', "週五前把簡報寄給組員": "Send the slides by Friday", "想買：檯燈、延長線": "To buy: desk lamp, extension cord",
+             'name: "這台 Mac"': 'name: "This Mac"', 'name: "滑鼠"': 'name: "Mouse"', 'title: "備忘錄"': 'title: "Notes"', 'title: "行事曆"': 'title: "Calendar"'}
+    for name in ["Fixture.swift", "Services/DeskTools.swift"]:
+        text = (tmp / name).read_text()
+        for chinese, word in words.items(): text = text.replace(chinese, word)
+        (tmp / name).write_text(text)
 exe = tmp / "snap"
 subprocess.run(["xcrun", "swiftc", *os.environ.get("DAYDECK_SWIFT_FLAGS", "").split(), "-swift-version", "5", "-target", os.uname().machine + "-apple-macosx15.0", "-module-cache-path", str(tmp / "mc"), "-Onone", "-o", str(exe), *map(str, tmp.rglob("*.swift"))], check=True)
-subprocess.run([str(exe), str(out)], check=True, timeout=90)
+# A bare program looks for translations beside itself.
+for folder in (src / "Resources").glob("*.lproj"): shutil.copytree(folder, tmp / folder.name)
+subprocess.run([str(exe), str(out), "-AppleLanguages", "(en)" if english else "(zh-Hant)"], check=True, timeout=90)

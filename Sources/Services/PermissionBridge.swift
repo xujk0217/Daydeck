@@ -16,7 +16,7 @@ struct PermissionRequest: Identifiable, Equatable {
     /// False when the text was too long to show in full. Such a request can only be allowed in Claude Code.
     let complete: Bool
 
-    var project: String { folder.isEmpty ? "未知專案" : URL(fileURLWithPath: folder).lastPathComponent }
+    var project: String { folder.isEmpty ? L("未知專案") : URL(fileURLWithPath: folder).lastPathComponent }
 
     static let limit = 20_000
 
@@ -71,25 +71,25 @@ struct PermissionRequest: Identifiable, Equatable {
 
     /// Reasons to look twice. A reminder only: an empty list does not mean the request is safe.
     static func risks(tool: String, input: [String: Any], hidden: Bool) -> [String] {
-        var found: [String] = hidden ? ["含有看不見的字元"] : []
+        var found: [String] = hidden ? [L("含有看不見的字元")] : []
         func has(_ text: String, _ pattern: String) -> Bool { text.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil }
         if let command = input["command"] as? String {
             let rules: [(String, String)] = [
-                (#"\brm\b[^\n;|&]*\s-\w*[rf]|\brm\b[^\n;|&]*--(recursive|force)|\bfind\b.*-delete|\bshred\b"#, "會刪除檔案"),
-                (#"\b(sudo|doas|su)\b"#, "使用管理員權限"),
-                (#"(curl|wget)\b[^\n]*\|\s*(sudo\s+)?\w*sh\b|\beval\b|base64\s+(-d|--decode|-D)"#, "會執行下載或編碼過的內容"),
-                (#"\bgit\b[^\n;|&]*\b(push|reset\s+--hard|clean\s+-)"#, "會推送或捨棄 Git 內容"),
-                (#"\b(dd|mkfs\S*|diskutil|launchctl|csrutil|spctl|tccutil|killall|pkill|shutdown|reboot)\b"#, "會影響系統或其他程式"),
-                (#"\bchmod\b[^\n;|&]*(777|\+s)|\bchown\b"#, "會放寬檔案權限"),
-                (#"\.(ssh|aws|gnupg|env)\b|keychain|\bsecurity\s+(find|dump|export|delete)|credentials"#, "可能碰到憑證或密碼"),
-                (#"\b(osascript|shortcuts\s+run)\b"#, "會操作其他 App")
+                (#"\brm\b[^\n;|&]*\s-\w*[rf]|\brm\b[^\n;|&]*--(recursive|force)|\bfind\b.*-delete|\bshred\b"#, L("會刪除檔案")),
+                (#"\b(sudo|doas|su)\b"#, L("使用管理員權限")),
+                (#"(curl|wget)\b[^\n]*\|\s*(sudo\s+)?\w*sh\b|\beval\b|base64\s+(-d|--decode|-D)"#, L("會執行下載或編碼過的內容")),
+                (#"\bgit\b[^\n;|&]*\b(push|reset\s+--hard|clean\s+-)"#, L("會推送或捨棄 Git 內容")),
+                (#"\b(dd|mkfs\S*|diskutil|launchctl|csrutil|spctl|tccutil|killall|pkill|shutdown|reboot)\b"#, L("會影響系統或其他程式")),
+                (#"\bchmod\b[^\n;|&]*(777|\+s)|\bchown\b"#, L("會放寬檔案權限")),
+                (#"\.(ssh|aws|gnupg|env)\b|keychain|\bsecurity\s+(find|dump|export|delete)|credentials"#, L("可能碰到憑證或密碼")),
+                (#"\b(osascript|shortcuts\s+run)\b"#, L("會操作其他 App"))
             ]
             found += rules.filter { has(command, $0.0) }.map(\.1)
-            if input["dangerouslyDisableSandbox"] as? Bool == true { found.append("在沙箱外執行") }
+            if input["dangerouslyDisableSandbox"] as? Bool == true { found.append(L("在沙箱外執行")) }
         }
         if let path = (input["file_path"] ?? input["notebook_path"]) as? String,
            has(path, #"/\.(ssh|aws|gnupg|claude|codex)/|/\.(zshrc|zprofile|zshenv|bashrc|bash_profile|profile|env)|/Library/Launch|/\.git/hooks"#) {
-            found.append("會修改設定或敏感檔案")
+            found.append(L("會修改設定或敏感檔案"))
         }
         return found
     }
@@ -152,7 +152,7 @@ enum PermissionHook {
         let request = FileHandle.standardInput.readDataToEndOfFile()
         guard let answer = ask(request, path: path), answer != .pass else { return }
         var decision: [String: Any] = ["behavior": answer.rawValue]
-        if answer == .deny { decision["message"] = "使用者在 Daydeck 拒絕了這個請求。" }
+        if answer == .deny { decision["message"] = L("使用者在 Daydeck 拒絕了這個請求。") }
         let reply: [String: Any] = ["hookSpecificOutput": ["hookEventName": "PermissionRequest", "decision": decision]]
         if let data = try? JSONSerialization.data(withJSONObject: reply) { FileHandle.standardOutput.write(data) }
     }
@@ -197,7 +197,7 @@ final class PermissionBridge: ObservableObject {
         let folder = URL(fileURLWithPath: path).deletingLastPathComponent()
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         chmod(folder.path, 0o700)
-        guard var address = PermissionSocket.address(path) else { problem = "無法建立連線。"; return }
+        guard var address = PermissionSocket.address(path) else { problem = L("無法建立連線。"); return }
         let socket = Darwin.socket(AF_UNIX, SOCK_STREAM, 0)
         unlink(path)
         let bound = withUnsafePointer(to: &address) {
@@ -205,7 +205,7 @@ final class PermissionBridge: ObservableObject {
         }
         guard socket >= 0, bound == 0, chmod(path, 0o600) == 0, listen(socket, 8) == 0 else {
             if socket >= 0 { close(socket) }
-            problem = "無法接收 Claude Code 的請求（\(errno)）。"
+            problem = L("無法接收 Claude Code 的請求（\(errno)）。")
             return
         }
         listener = socket
@@ -235,7 +235,7 @@ final class PermissionBridge: ObservableObject {
     private func hold(_ request: PermissionRequest, _ client: Int32) {
         sockets[request.id] = client
         waiting.append(request)
-        Notifier.shared.send("Claude Code 等你決定", "\(request.project)：想使用 \(request.tool)")
+        Notifier.shared.send(L("Claude Code 等你決定"), L("\(request.project)：想使用 \(request.tool)"))
         Task {
             let end = Date().addingTimeInterval(Double(wait))
             let path = request.transcript, tool = request.tool, input = request.input
@@ -300,7 +300,7 @@ enum ClaudeSettings {
     private static func load(_ file: URL) throws -> [String: Any] {
         guard FileManager.default.fileExists(atPath: file.path) else { return [:] }
         guard let row = try? JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any] else {
-            throw Problem(errorDescription: "看不懂現有的 settings.json，所以沒有更動。")
+            throw Problem(errorDescription: L("看不懂現有的 settings.json，所以沒有更動。"))
         }
         return row
     }
@@ -313,9 +313,9 @@ enum ClaudeSettings {
     static func set(_ on: Bool, executable: String, in file: URL = file) throws {
         let file = file.resolvingSymlinksInPath()
         var settings = try load(file)
-        if let hooks = settings["hooks"], !(hooks is [String: Any]) { throw Problem(errorDescription: "現有的 hooks 設定格式不同，所以沒有更動。") }
+        if let hooks = settings["hooks"], !(hooks is [String: Any]) { throw Problem(errorDescription: L("現有的 hooks 設定格式不同，所以沒有更動。")) }
         var hooks = settings["hooks"] as? [String: Any] ?? [:]
-        if let groups = hooks["PermissionRequest"], !(groups is [[String: Any]]) { throw Problem(errorDescription: "現有的 PermissionRequest 設定格式不同，所以沒有更動。") }
+        if let groups = hooks["PermissionRequest"], !(groups is [[String: Any]]) { throw Problem(errorDescription: L("現有的 PermissionRequest 設定格式不同，所以沒有更動。")) }
         var groups = (hooks["PermissionRequest"] as? [[String: Any]] ?? []).compactMap { group -> [String: Any]? in
             guard let items = group["hooks"] as? [Any], items.contains(where: isOurs) else { return group }
             let others = items.filter { !isOurs($0) }
@@ -341,7 +341,7 @@ enum ClaudeSettings {
         try manager.setAttributes([.posixPermissions: mode], ofItemAtPath: fresh.path)
         guard rename(fresh.path, file.path) == 0 else {
             try? manager.removeItem(at: fresh)
-            throw Problem(errorDescription: "無法寫入 settings.json。")
+            throw Problem(errorDescription: L("無法寫入 settings.json。"))
         }
     }
 }

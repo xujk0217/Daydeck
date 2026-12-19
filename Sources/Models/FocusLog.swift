@@ -20,7 +20,7 @@ struct FocusLog: Codable, Identifiable {
         format.locale = Locale(identifier: "en_US_POSIX")
         format.calendar = Calendar(identifier: .gregorian)
         format.dateFormat = "yyyy/MM/dd HH:mm"
-        return "\(format.string(from: end)) · 專注 \(minutes) 分鐘"
+        return L("\(format.string(from: end)) · 專注 \(minutes) 分鐘")
     }
 }
 

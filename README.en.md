@@ -3,9 +3,9 @@
 <p align="center">A dashboard for the small screen next to your Mac.<br>Tasks, pomodoro, calendar, system status, music and video at a glance.</p>
 <p align="center"><a href="README.md">繁體中文</a> · <b>English</b></p>
 
-![Home page](Docs/images/home.png)
+![Home page](Docs/images/en/home.png)
 
-<sub>Screenshots use demo data. On macOS 26 the cards are real Liquid Glass. The interface is in Traditional Chinese only for now.</sub>
+<sub>Screenshots use demo data. On macOS 26 the cards are real Liquid Glass. The interface follows your Mac's language: English or Traditional Chinese.</sub>
 
 ## What it does
 
@@ -18,7 +18,13 @@
 - **Claude Code permission prompts**: read the full request on the dashboard, then allow or deny it.
 - **A large clock when idle**, with weather, countdowns and the next event.
 
-More pictures are in the [Chinese README](README.md).
+| Idle | Today |
+|---|---|
+| ![Idle](Docs/images/en/idle.png) | ![Today](Docs/images/en/today.png) |
+| **Focus** | **Coding** |
+| ![Focus](Docs/images/en/focus.png) | ![Coding](Docs/images/en/coding.png) |
+| **Permission prompt** | **Layout** |
+| ![Permission prompt](Docs/images/en/permission.png) | ![Layout](Docs/images/en/layout.png) |
 
 ## Install
 
@@ -54,7 +60,7 @@ The database needs a date property and a status (or select) property.
 
 1. Create an internal [Notion connection](https://www.notion.so/my-integrations) that can read, update and insert content, and copy its token.
 2. Open your task database, add the connection under **⋯ → Connections**, and copy the database link.
-3. Paste both into **gear → Notion 連線** (Notion connection). Properties are matched automatically and can be changed.
+3. Paste both into **gear → Notion connection**. Properties are matched automatically and can be changed.
 
 ## Privacy
 
@@ -62,7 +68,7 @@ No account, server or analytics. The Notion token is kept in the macOS keychain 
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Translations are welcome.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Translations are welcome: copy `Resources/en.lproj` and translate the right-hand side.
 
 ## License
 

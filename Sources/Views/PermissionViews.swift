@@ -27,14 +27,14 @@ struct PermissionOverlay: View {
                     Text("Claude 的說明：\(note)").font(.system(size: 13)).foregroundStyle(subdued).lineLimit(2)
                 }
                 ScrollView([.vertical]) {
-                    Text(request.detail.isEmpty ? "（沒有附加內容）" : request.detail)
+                    Text(request.detail.isEmpty ? L("（沒有附加內容）") : request.detail)
                         .font(.system(size: 14, design: .monospaced)).textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(11)
                 }
                 .scrollIndicators(.visible)
                 .background(.black.opacity(0.38), in: RoundedRectangle(cornerRadius: 12))
                 if !request.risks.isEmpty {
-                    Label("請留意：" + request.risks.joined(separator: "、"), systemImage: "exclamationmark.triangle.fill")
+                    Label(L("請留意：") + AppLanguage.list(request.risks), systemImage: "exclamationmark.triangle.fill")
                         .font(.system(size: 13, weight: .semibold)).foregroundStyle(warning).lineLimit(2)
                 }
                 if !request.complete {
@@ -46,9 +46,9 @@ struct PermissionOverlay: View {
                     Button { answer(.pass) } label: { Text("在 Claude Code 回答").font(.system(size: 13, weight: .medium)).foregroundStyle(subdued).frame(height: 40) }
                         .buttonStyle(.plain)
                     Spacer()
-                    Button { answer(.deny) } label: { pill("拒絕", fill: .white.opacity(0.15), text: .white) }.buttonStyle(.plain)
+                    Button { answer(.deny) } label: { pill(L("拒絕"), fill: .white.opacity(0.15), text: .white) }.buttonStyle(.plain)
                     if request.complete {
-                        pill(confirming ? "再按一次確認允許" : "允許這一次", fill: confirming ? warning : accent, text: ink)
+                        pill(confirming ? L("再按一次確認允許") : L("允許這一次"), fill: confirming ? warning : accent, text: ink)
                             .opacity(armed ? 1 : 0.45)
                             .overlay { PhysicalClick(pressed: allow) { refused = true } }
                             .accessibilityLabel("允許這一次，只能用滑鼠點按")
@@ -147,7 +147,7 @@ struct PermissionSetup: View {
         guard Bundle.main.bundleURL.pathExtension == "app", let executable = Bundle.main.executablePath else { return }
         do {
             try ClaudeSettings.set(on, executable: executable)
-            message = on ? "已連接。新開的 Claude Code 工作階段一定會生效，已經開著的可能要重新開啟。" : "已移除。"
+            message = on ? L("已連接。新開的 Claude Code 工作階段一定會生效，已經開著的可能要重新開啟。") : L("已移除。")
         } catch { message = error.localizedDescription }
         installed = ClaudeSettings.installed()
     }

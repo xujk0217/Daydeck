@@ -107,11 +107,11 @@ struct DashboardView: View {
         .sheet(isPresented: $showNotionSettings) { notionSettings }
         .sheet(isPresented: $showNewTask) {
             if createReminder {
-                NewTaskForm(destination: reminders.currentListTitle ?? "提醒事項", submitTitle: "新增提醒事項") { name, date in
+                NewTaskForm(destination: reminders.currentListTitle ?? L("提醒事項"), submitTitle: L("新增提醒事項")) { name, date in
                     try reminders.create(name: name, date: date)
                 }
             } else {
-                NewTaskForm(destination: model.database?.title ?? "Notion", submitTitle: "新增到 Notion") { name, date in
+                NewTaskForm(destination: model.database?.title ?? "Notion", submitTitle: L("新增到 Notion")) { name, date in
                     try await model.createTask(name: name, date: date)
                 }
             }
@@ -123,7 +123,7 @@ struct DashboardView: View {
         .onAppear {
             watcher.onSwipe = turn(by:)
             permissions.start()
-            utilityTimer.onFinish = { [model] in model.announce("時間到", "倒數計時結束了。") }
+            utilityTimer.onFinish = { [model] in model.announce(L("時間到"), L("倒數計時結束了。")) }
         }
         .sheet(isPresented: $showPanelSettings) { PanelSettings(layout: preferences, reminders: reminders) }
         .onChange(of: includeReminders) { _, enabled in if enabled { reminders.reload() } }
@@ -231,7 +231,7 @@ struct DashboardView: View {
     }
 
     func readClipboard() {
-        clipboardText = NSPasteboard.general.string(forType: .string).map { String($0.prefix(3000)) } ?? "目前沒有文字。"
+        clipboardText = NSPasteboard.general.string(forType: .string).map { String($0.prefix(3000)) } ?? L("目前沒有文字。")
     }
 
     func panelIsActive(_ section: DashboardPanel) -> Bool {

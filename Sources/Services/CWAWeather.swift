@@ -22,7 +22,7 @@ enum CWAWeather {
     static func report(for place: String) async throws -> WeatherStore.Report? {
         guard let name = county(of: place), let county = counties[name] else { return nil }
         async let current = text("GT/TableData_GT_T_\(county.code).js")
-        async let forecast = text("TableData_36hr_County_C.js")
+        async let forecast = text("TableData_36hr_County_\(AppLanguage.isChinese ? "C" : "E").js")
         async let towns = text("info/Info_Town.js")
         let rest = place.replacingOccurrences(of: "台", with: "臺").components(separatedBy: name).last ?? ""
         let town = (try? await towns).flatMap { self.town(named: rest, county: county.code, in: $0) } ?? county.town
@@ -51,7 +51,7 @@ enum CWAWeather {
         let high = field("H", in: range).flatMap(Double.init).map { max($0, temperature) }
         let low = field("L", in: range).flatMap(Double.init).map { min($0, temperature) }
         return .init(temperature: temperature, high: high, low: low, rain: field("PoP", in: period).flatMap { Int($0) },
-                     summary: condition, symbol: AppleWeather.symbol(condition, day: day), source: "中央氣象署", fetched: now)
+                     summary: condition, symbol: AppleWeather.symbol(condition, day: day), source: L("中央氣象署"), fetched: now)
     }
 
     private static func field(_ key: String, in text: String) -> String? { capture("'\(key)':'([^']*)'", in: text) }

@@ -5,7 +5,7 @@ import Combine
 final class DashboardModel: ObservableObject {
     enum Phase: String {
         case focus, rest
-        var label: String { self == .focus ? "專注" : "休息" }
+        var label: String { self == .focus ? L("專注") : L("休息") }
         var seconds: Int { self == .focus ? 25 * 60 : 5 * 60 }
         var next: Phase { self == .focus ? .rest : .focus }
     }
@@ -106,9 +106,9 @@ final class DashboardModel: ObservableObject {
             // After a relaunch the deadline may be long past. Log it, but do not flash for old news.
             if now.timeIntervalSince(deadline) < 60 {
                 if finished == .focus {
-                    announce("專注完成", focusTarget.map { "「\($0.name)」完成一輪，休息 5 分鐘吧。" } ?? "完成一輪，休息 5 分鐘吧。", next: "開始休息")
+                    announce(L("專注完成"), focusTarget.map { L("「\($0.name)」完成一輪，休息 5 分鐘吧。") } ?? L("完成一輪，休息 5 分鐘吧。"), next: L("開始休息"))
                 } else {
-                    announce("休息結束", "準備好就開始下一輪。", next: "開始專注")
+                    announce(L("休息結束"), L("準備好就開始下一輪。"), next: L("開始專注"))
                 }
             }
         } else if remaining != seconds {
@@ -191,7 +191,7 @@ final class DashboardModel: ObservableObject {
                 try await Notion.appendFocus(log.line, to: log.pageID, token: token)
                 pendingLogs.removeAll { $0.id == log.id }
                 store(pendingLogs, "focusLogs")
-                let notice = "已記錄 \(log.minutes) 分鐘到 Notion"
+                let notice = L("已記錄 \(log.minutes) 分鐘到 Notion")
                 focusNotice = notice
                 Task {
                     try? await Task.sleep(for: .seconds(8))
@@ -320,11 +320,11 @@ final class DashboardModel: ObservableObject {
     func createTask(name: String, date: Date) async throws {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, name.utf16.count <= 2000 else {
-            throw Notion.ServiceError("請輸入任務名稱，最多 2,000 字元。")
+            throw Notion.ServiceError(L("請輸入任務名稱，最多 2,000 字元。"))
         }
-        guard let token, let database else { throw Notion.ServiceError("請先連接 Notion。") }
+        guard let token, let database else { throw Notion.ServiceError(L("請先連接 Notion。")) }
         guard !syncing, !creatingTask, updatingTasks.isEmpty else {
-            throw Notion.ServiceError("任務正在同步，請稍候再送出。")
+            throw Notion.ServiceError(L("任務正在同步，請稍候再送出。"))
         }
         creatingTask = true
         defer { creatingTask = false }
@@ -333,14 +333,14 @@ final class DashboardModel: ObservableObject {
             storeTasks(tasks.filter { $0.id != created.id } + [created])
             syncError = nil
             let notice = (created.day ?? today) <= lastListedDay
-                ? "已新增到 Notion" : "已新增到 Notion，日期在顯示範圍外"
+                ? L("已新增到 Notion") : L("已新增到 Notion，日期在顯示範圍外")
             createdTaskNotice = notice
             Task {
                 try? await Task.sleep(for: .seconds(6))
                 if createdTaskNotice == notice { createdTaskNotice = nil }
             }
         } catch is URLError {
-            throw Notion.ServiceError("未收到 Notion 的回覆。請先同步並確認是否已新增，再重試。")
+            throw Notion.ServiceError(L("未收到 Notion 的回覆。請先同步並確認是否已新增，再重試。"))
         }
     }
 
@@ -375,7 +375,7 @@ final class DashboardModel: ObservableObject {
         sendingMedia = true
         defer { sendingMedia = false }
         let sent = await LocalServices.media(["send", String(command)])?.status == 0
-        mediaError = sent ? nil : "目前的播放 App 未接受這個指令。"
+        mediaError = sent ? nil : L("目前的播放 App 未接受這個指令。")
         try? await Task.sleep(for: .milliseconds(180))
         await refreshMedia(force: true)
     }

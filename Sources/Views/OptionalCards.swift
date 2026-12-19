@@ -92,7 +92,8 @@ struct AgendaCard: View {
             ForEach(day.events) { event in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(time(event)).font(.system(size: roomy ? 13 : 12, weight: .medium, design: .rounded).monospacedDigit())
-                        .foregroundStyle(subdued).frame(width: roomy ? 40 : 36, alignment: .leading)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .foregroundStyle(subdued).frame(width: roomy ? 42 : 38, alignment: .leading)
                     Text(event.title).font(.system(size: roomy ? 15 : 13, weight: .semibold)).lineLimit(2)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -104,15 +105,15 @@ struct AgendaCard: View {
     }
 
     private func time(_ event: CalendarAgenda.Entry) -> String {
-        event.allDay ? "全天" : event.start.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(Locale(identifier: "en_GB")))
+        event.allDay ? L("全天") : event.start.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(Locale(identifier: "en_GB")))
     }
 
     private func dayName(_ date: Date) -> String {
         let calendar = Calendar.current
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: date)).day ?? 0
-        if days <= 0 { return "今天" }
-        if days == 1 { return "明天" }
-        return date.formatted(.dateTime.month(.defaultDigits).day().weekday(.abbreviated).locale(Locale(identifier: "zh_TW")))
+        if days <= 0 { return L("今天") }
+        if days == 1 { return L("明天") }
+        return date.formatted(.dateTime.month(.defaultDigits).day().weekday(.abbreviated).locale(AppLanguage.locale))
     }
 }
 

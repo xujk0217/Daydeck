@@ -55,7 +55,7 @@ final class RemindersStore: ObservableObject {
                 reload()
             } else {
                 denied = true
-                error = "請在系統設定的「隱私權與安全性 → 提醒事項」允許 Daydeck。"
+                error = L("請在系統設定的「隱私權與安全性 → 提醒事項」允許 Daydeck。")
             }
         } catch {
             self.error = error.localizedDescription
@@ -110,7 +110,7 @@ final class RemindersStore: ObservableObject {
             let rows = (results ?? []).map { reminder in
                 let components = reminder.dueDateComponents
                 let date = components.flatMap { ($0.calendar ?? Calendar.current).date(from: $0) }
-                return Item(id: reminder.calendarItemIdentifier, title: reminder.title ?? "未命名提醒事項",
+                return Item(id: reminder.calendarItemIdentifier, title: reminder.title ?? L("未命名提醒事項"),
                             due: date, hasTime: components?.hour != nil, list: reminder.calendar.title,
                             writable: reminder.calendar.allowsContentModifications)
             }
@@ -118,7 +118,7 @@ final class RemindersStore: ObservableObject {
                 guard let self, self.fetchGeneration == generation else { return }
                 self.items = rows
                 self.loading = false
-                if results == nil { self.error = "無法讀取提醒事項。" }
+                if results == nil { self.error = L("無法讀取提醒事項。") }
             }
         }
     }
@@ -128,7 +128,7 @@ final class RemindersStore: ObservableObject {
         guard !name.isEmpty, authorized, let selectedList,
               let calendar = store.calendar(withIdentifier: selectedList),
               calendar.allowsContentModifications else {
-            throw ReminderError("請選擇可編輯的提醒事項列表。")
+            throw ReminderError(L("請選擇可編輯的提醒事項列表。"))
         }
         let task = EKReminder(eventStore: store)
         task.calendar = calendar

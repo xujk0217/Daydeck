@@ -44,7 +44,7 @@ extension DashboardView {
     }
 
     func awakeControl(iconOnly: Bool) -> some View {
-        let label = quick.awake ? "螢幕常亮：開" : "螢幕常亮：關"
+        let label = quick.awake ? L("螢幕常亮：開") : L("螢幕常亮：關")
         return Button { quick.toggleAwake() } label: {
             if iconOnly {
                 Image(systemName: quick.awake ? "sun.max.fill" : "sun.max").font(.system(size: 15))
@@ -136,7 +136,7 @@ extension DashboardView {
             .frame(width: 49, height: 49)
             .clipShape(RoundedRectangle(cornerRadius: 8))
             VStack(alignment: .leading, spacing: 5) {
-                Text(model.media?.title ?? (model.mediaAvailable ? "沒有播放中的媒體" : "媒體狀態暫時無法讀取"))
+                Text(model.media?.title ?? (model.mediaAvailable ? L("沒有播放中的媒體") : L("媒體狀態暫時無法讀取")))
                     .font(.system(size: 14, weight: .semibold)).lineLimit(1)
                     .help(model.media?.title ?? "")
                 if let media = model.media {
@@ -148,10 +148,10 @@ extension DashboardView {
             .frame(maxWidth: .infinity, alignment: .leading)
             if let media = model.media {
                 HStack(spacing: 2) {
-                    mediaButton(5, "backward.end.fill", "上一首", media)
+                    mediaButton(5, "backward.end.fill", L("上一首"), media)
                     mediaButton(2, media.playing == true ? "pause.fill" : "play.fill",
-                                media.playing == true ? "暫停媒體" : "播放媒體", media, prominent: true)
-                    mediaButton(4, "forward.end.fill", "下一首", media)
+                                media.playing == true ? L("暫停媒體") : L("播放媒體"), media, prominent: true)
+                    mediaButton(4, "forward.end.fill", L("下一首"), media)
                 }
             }
         }
@@ -176,7 +176,7 @@ extension DashboardView {
             }
             VStack(alignment: .leading, spacing: 3) {
                 Text(model.media.map { $0.title ?? mediaAppName($0) }
-                     ?? (model.mediaAvailable ? "沒有播放中的媒體" : "媒體狀態暫時無法讀取"))
+                     ?? (model.mediaAvailable ? L("沒有播放中的媒體") : L("媒體狀態暫時無法讀取")))
                     .font(.system(size: 13, weight: .semibold)).lineLimit(size.height < 100 ? 1 : 2)
                     .help(model.media?.title ?? "")
                 if let media = model.media {
@@ -186,10 +186,10 @@ extension DashboardView {
                             .lineLimit(1)
                     }
                     HStack(spacing: 6) {
-                        mediaButton(5, "backward.end.fill", "上一首", media)
+                        mediaButton(5, "backward.end.fill", L("上一首"), media)
                         mediaButton(2, media.playing == true ? "pause.fill" : "play.fill",
-                                    media.playing == true ? "暫停媒體" : "播放媒體", media, prominent: true)
-                        mediaButton(4, "forward.end.fill", "下一首", media)
+                                    media.playing == true ? L("暫停媒體") : L("播放媒體"), media, prominent: true)
+                        mediaButton(4, "forward.end.fill", L("下一首"), media)
                     }
                 }
             }
@@ -213,10 +213,10 @@ extension DashboardView {
                     Text(subtitle).font(.caption2).foregroundStyle(subdued).lineLimit(1)
                 }
                 HStack(spacing: 4) {
-                    mediaButton(5, "backward.end.fill", "上一首", media)
+                    mediaButton(5, "backward.end.fill", L("上一首"), media)
                     mediaButton(2, media.playing == true ? "pause.fill" : "play.fill",
-                                media.playing == true ? "暫停媒體" : "播放媒體", media, prominent: true)
-                    mediaButton(4, "forward.end.fill", "下一首", media)
+                                media.playing == true ? L("暫停媒體") : L("播放媒體"), media, prominent: true)
+                    mediaButton(4, "forward.end.fill", L("下一首"), media)
                 }
             } else {
                 Text("沒有播放中的媒體").font(.caption).foregroundStyle(subdued)
@@ -227,7 +227,7 @@ extension DashboardView {
 
     func mediaAppName(_ media: NowPlaying) -> String {
         guard let id = media.bundleIdentifier,
-              let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else { return "系統媒體" }
+              let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else { return L("系統媒體") }
         return url.deletingPathExtension().lastPathComponent
     }
 
@@ -244,7 +244,7 @@ extension DashboardView {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
-        .help(available ? label : "目前媒體未提供\(label)")
+        .help(available ? label : L("目前媒體未提供\(label)"))
         .opacity(available ? 1 : 0.32)
         .disabled(!available)
     }

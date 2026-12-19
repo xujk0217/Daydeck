@@ -57,7 +57,7 @@ struct AIUsageCard: View {
     let now: Date
 
     var body: some View {
-        DeskCard(title: "AI 用量", symbol: "chart.bar.fill") {
+        DeskCard(title: L("AI 用量"), symbol: "chart.bar.fill") {
             if usage.report == nil { ProgressView().controlSize(.small) }
         } content: {
             if let report = usage.report {
@@ -68,11 +68,11 @@ struct AIUsageCard: View {
                             Text("Codex 最近沒有留下額度資料，用過一次後就會出現。").font(.system(size: 12)).foregroundStyle(subdued)
                         }
                         HStack(spacing: 8) {
-                            tokens("Claude 今日", report.claudeTokens)
-                            tokens("Codex 今日", report.codexTokens)
+                            tokens(L("Claude 今日"), report.claudeTokens)
+                            tokens(L("Codex 今日"), report.codexTokens)
                         }
                         if let read = report.codexRead, now.timeIntervalSince(read) > 3600, !report.codex.isEmpty {
-                            Text("額度讀於 \(read.formatted(.relative(presentation: .named).locale(Locale(identifier: "zh_TW"))))")
+                            Text("額度讀於 \(read.formatted(.relative(presentation: .named).locale(AppLanguage.locale)))")
                                 .font(.system(size: 10)).foregroundStyle(subdued)
                         }
                     }
@@ -98,12 +98,16 @@ struct AIUsageCard: View {
             }
             Bar(share: percent / 100, tint: percent >= 85 ? warning : accent)
             if let resets = window.resets, resets > now {
-                let text = "\(resets.formatted(.dateTime.month(.defaultDigits).day().hour().minute().locale(Locale(identifier: "zh_TW")))) 重置"
-                Text(window.full(at: now).map { "照目前速度，\($0.formatted(.dateTime.month(.defaultDigits).day().hour().minute().locale(Locale(identifier: "zh_TW")))) 會用完，\(text)" } ?? text)
+                let reset = Self.moment(resets)
+                Text(window.full(at: now).map { L("照目前速度，\(Self.moment($0)) 會用完，\(reset) 重置") } ?? L("\(reset) 重置"))
                     .font(.system(size: 11)).foregroundStyle(subdued).lineLimit(2)
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private static func moment(_ date: Date) -> String {
+        date.formatted(.dateTime.month(.defaultDigits).day().hour().minute().locale(AppLanguage.locale))
     }
 
     private func tokens(_ title: String, _ value: Int) -> some View {
@@ -132,7 +136,7 @@ struct FocusHistoryCard: View {
     var body: some View {
         let week = week
         let most = max(60, week.map(\.minutes).max() ?? 0)
-        DeskCard(title: "專注紀錄", symbol: "chart.bar.xaxis") {
+        DeskCard(title: L("專注紀錄"), symbol: "chart.bar.xaxis") {
             Text("七天 \(Self.label(week.reduce(0) { $0 + $1.minutes }))").font(.system(size: 11)).foregroundStyle(subdued).lineLimit(1)
         } content: {
             HStack(alignment: .bottom, spacing: 6) {
@@ -145,7 +149,7 @@ struct FocusHistoryCard: View {
                                 .frame(height: max(3, space.size.height * Double(entry.minutes) / Double(most)))
                                 .frame(maxHeight: .infinity, alignment: .bottom)
                         }
-                        Text(isToday ? "今天" : entry.day.formatted(.dateTime.weekday(.narrow).locale(Locale(identifier: "zh_TW"))))
+                        Text(isToday ? L("今天") : entry.day.formatted(.dateTime.weekday(.narrow).locale(AppLanguage.locale)))
                             .font(.system(size: 11, weight: isToday ? .semibold : .regular)).foregroundStyle(isToday ? .white : subdued).fixedSize()
                     }
                     .frame(maxWidth: .infinity)
@@ -157,7 +161,7 @@ struct FocusHistoryCard: View {
     }
 
     static func label(_ minutes: Int) -> String {
-        minutes < 60 ? "\(minutes) 分鐘" : minutes % 60 == 0 ? "\(minutes / 60) 小時" : "\(minutes / 60) 小時 \(minutes % 60) 分"
+        minutes < 60 ? L("\(minutes) 分鐘") : minutes % 60 == 0 ? L("\(minutes / 60) 小時") : L("\(minutes / 60) 小時 \(minutes % 60) 分")
     }
 }
 
@@ -166,8 +170,8 @@ struct NoteCard: View {
     @ObservedObject var desk: DeskStore
 
     var body: some View {
-        DeskCard(title: "便條", symbol: "note.text") {
-            if !desk.note.isEmpty { SmallButton(symbol: "doc.on.doc", label: "複製便條") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(desk.note, forType: .string) } }
+        DeskCard(title: L("便條"), symbol: "note.text") {
+            if !desk.note.isEmpty { SmallButton(symbol: "doc.on.doc", label: L("複製便條")) { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(desk.note, forType: .string) } }
         } content: {
             TextEditor(text: $desk.note)
                 .font(.system(size: 15)).scrollContentBackground(.hidden)
@@ -192,12 +196,12 @@ struct ChecklistCard: View {
 
     var body: some View {
         let day = TaskDate.string(today)
-        DeskCard(title: "每日清單", symbol: "checkmark.circle") {
+        DeskCard(title: L("每日清單"), symbol: "checkmark.circle") {
             if !desk.checks.isEmpty {
                 Text("\(desk.checks.filter { $0.doneOn == day }.count)/\(desk.checks.count)")
                     .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit()).foregroundStyle(subdued)
             }
-            SmallButton(symbol: "plus", label: "新增每日項目") { adding = true }
+            SmallButton(symbol: "plus", label: L("新增每日項目")) { adding = true }
                 .popover(isPresented: $adding, arrowEdge: .bottom) {
                     HStack {
                         TextField("例如：喝水、背單字", text: $title).textFieldStyle(.roundedBorder).frame(width: 190).onSubmit(add)
@@ -248,8 +252,8 @@ struct KeysCard: View {
     @State private var badAddress = false
 
     var body: some View {
-        DeskCard(title: "捷徑鍵", symbol: "square.grid.3x2.fill") {
-            SmallButton(symbol: "plus", label: "新增捷徑鍵") { adding = true }
+        DeskCard(title: L("捷徑鍵"), symbol: "square.grid.3x2.fill") {
+            SmallButton(symbol: "plus", label: L("新增捷徑鍵")) { adding = true }
                 .popover(isPresented: $adding, arrowEdge: .bottom) { form }
         } content: {
             VStack(alignment: .leading, spacing: 5) {
@@ -320,7 +324,7 @@ struct LoadsCard: View {
 
     var body: some View {
         let count = max(1, Int((size.height - 46) / 25))
-        DeskCard(title: "最耗資源", symbol: "flame") {
+        DeskCard(title: L("最耗資源"), symbol: "flame") {
             Text("CPU").font(.system(size: 11)).foregroundStyle(subdued)
         } content: {
             VStack(spacing: 5) {
@@ -357,12 +361,12 @@ struct WorldClockCard: View {
 
     var body: some View {
         let shown = DeskStore.zones.filter { desk.clocks.contains($0.zone) }
-        DeskCard(title: "世界時鐘", symbol: "globe.asia.australia") {
-            SmallButton(symbol: "slider.horizontal.3", label: "選擇城市") { choosing = true }
+        DeskCard(title: L("世界時鐘"), symbol: "globe.asia.australia") {
+            SmallButton(symbol: "slider.horizontal.3", label: L("選擇城市")) { choosing = true }
                 .popover(isPresented: $choosing, arrowEdge: .bottom) {
                     LazyVGrid(columns: [GridItem(.fixed(100), alignment: .leading), GridItem(.fixed(100), alignment: .leading)], spacing: 7) {
                         ForEach(DeskStore.zones, id: \.zone) { item in
-                            Toggle(item.name, isOn: Binding(get: { desk.clocks.contains(item.zone) }, set: { desk.setClock(item.zone, $0) }))
+                            Toggle(localizedName(item.name), isOn: Binding(get: { desk.clocks.contains(item.zone) }, set: { desk.setClock(item.zone, $0) }))
                         }
                     }
                     .padding(14)
@@ -374,7 +378,7 @@ struct WorldClockCard: View {
                 ScrollView {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: max(1, Int((size.width - 20) / 150))), spacing: 6) {
                         ForEach(shown, id: \.zone) { item in
-                            if let zone = TimeZone(identifier: item.zone) { row(item.name, zone) }
+                            if let zone = TimeZone(identifier: item.zone) { row(localizedName(item.name), zone) }
                         }
                     }
                 }
@@ -414,15 +418,16 @@ struct TimeProgressCard: View {
     }
 
     var body: some View {
-        let units: [(String, Calendar.Component)] = [("今天", .day), ("本週", .weekOfYear), ("本月", .month), ("今年", .year)]
+        let units: [(String, Calendar.Component)] = [(L("今天"), .day), (L("本週"), .weekOfYear), (L("本月"), .month), (L("今年"), .year)]
         let count = max(2, min(4, Int((size.height - 40) / 22)))
-        DeskCard(title: "時間進度", symbol: "hourglass") {
+        DeskCard(title: L("時間進度"), symbol: "hourglass") {
         } content: {
             VStack(spacing: 0) {
                 ForEach(units.prefix(count), id: \.0) { name, unit in
                     let share = Self.share(unit, at: now)
                     HStack(spacing: 9) {
                         Text(name).font(.system(size: 12, weight: .medium)).foregroundStyle(subdued).fixedSize()
+                            .frame(width: AppLanguage.isChinese ? nil : 40, alignment: .leading)
                         Bar(share: share)
                         Text("\(Int(share * 100))%").font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit()).frame(width: 38, alignment: .trailing)
                     }
@@ -440,7 +445,7 @@ struct BatteriesCard: View {
     @State private var batteries: [DeskReadings.Battery]?
 
     var body: some View {
-        DeskCard(title: "裝置電量", symbol: "battery.75percent") {
+        DeskCard(title: L("裝置電量"), symbol: "battery.75percent") {
         } content: {
             if size.height < 110, let batteries, !batteries.isEmpty {
                 // Two plain lines fit where the bars do not.

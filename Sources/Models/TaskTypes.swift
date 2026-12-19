@@ -9,9 +9,9 @@ enum TaskStatus: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .pending: "未完成"
-        case .active: "進行中"
-        case .completed: "已完成"
+        case .pending: L("未完成")
+        case .active: L("進行中")
+        case .completed: L("已完成")
         }
     }
 }

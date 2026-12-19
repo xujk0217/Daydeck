@@ -101,14 +101,14 @@ final class DeskStore: ObservableObject {
         switch key.kind {
         case .app:
             let url = URL(fileURLWithPath: key.target)
-            guard FileManager.default.fileExists(atPath: url.path) else { keyError = "找不到 \(key.title)。"; return }
+            guard FileManager.default.fileExists(atPath: url.path) else { keyError = L("找不到 \(key.title)。"); return }
             NSWorkspace.shared.openApplication(at: url, configuration: .init())
         case .web:
             if let url = URL(string: key.target) { NSWorkspace.shared.open(url) }
         case .shortcut:
             Task {
                 let result = await AppleWeather.command(["run", key.target], timeout: 120)
-                if !result.ok { keyError = "「\(key.title)」沒有完成。\(result.message)" }
+                if !result.ok { keyError = L("「\(key.title)」沒有完成。\(result.message)") }
             }
         }
     }
@@ -147,7 +147,7 @@ enum DeskReadings {
             guard let match = line.firstMatch(of: #/^\s*-(.+?)\s*\(id=\d+\)\s*(\d+)%;\s*(.*)$/#), let percent = Int(match.2) else { return nil }
             let mac = match.1.hasPrefix("InternalBattery")
             let state = match.3
-            return Battery(name: mac ? "這台 Mac" : String(match.1), percent: percent,
+            return Battery(name: mac ? L("這台 Mac") : String(match.1), percent: percent,
                            charging: !state.contains("discharging") && (state.contains("charg") || state.contains("AC attached")), isMac: mac)
         }
     }

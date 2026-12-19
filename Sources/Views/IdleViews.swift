@@ -48,7 +48,7 @@ struct AlertOverlay: View {
                     .multilineTextAlignment(.center).lineLimit(3)
                 HStack(spacing: 10) {
                     if let next = alert.next { pill(next, filled: true, action: startNext) }
-                    pill("知道了", filled: alert.next == nil, action: dismiss)
+                    pill(L("知道了"), filled: alert.next == nil, action: dismiss)
                 }
                 .padding(.top, 4)
             }
@@ -111,7 +111,7 @@ struct WeatherPopover: View {
             } else if !places.isEmpty {
                 ForEach(places) { place in
                     Button { choose(place) } label: {
-                        HStack { Text(place.name); Text(place.region).foregroundStyle(.secondary); Spacer(minLength: 0) }
+                        HStack { Text(place.shownName); Text(place.region).foregroundStyle(.secondary); Spacer(minLength: 0) }
                             .lineLimit(1).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -120,7 +120,7 @@ struct WeatherPopover: View {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 6), spacing: 6) {
                     ForEach(WeatherStore.counties, id: \.self) { county in
                         Button { search(county, pickFirst: true) } label: {
-                            Text(county).font(.system(size: 12, weight: .medium))
+                            Text(localizedName(county)).lineLimit(1).minimumScaleFactor(0.7).font(.system(size: 12, weight: .medium))
                                 .frame(maxWidth: .infinity).frame(height: 24)
                                 .background(.primary.opacity(0.09), in: RoundedRectangle(cornerRadius: 6))
                                 .contentShape(Rectangle())
@@ -140,20 +140,20 @@ struct WeatherPopover: View {
     @ViewBuilder
     private func current(_ place: WeatherStore.Place) -> some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(place.name).font(.headline)
+            Text(place.shownName).font(.headline)
             Spacer()
             Button("打開 Apple 天氣") { WeatherStore.openAppleWeather() }
         }
         if let report = weather.report {
             Label("\(report.summary) \(Int(report.temperature.rounded()))°", systemImage: report.symbol).font(.title3.weight(.medium))
-            let details = [report.high.map { "最高 \(Int($0.rounded()))°" }, report.low.map { "最低 \(Int($0.rounded()))°" },
-                           report.rain.map { "降雨機率 \($0)%" }].compactMap { $0 }.joined(separator: "，")
+            let details = [report.high.map { L("最高 \(Int($0.rounded()))°") }, report.low.map { L("最低 \(Int($0.rounded()))°") },
+                           report.rain.map { L("降雨機率 \($0)%") }].compactMap { $0 }.joined(separator: AppLanguage.comma)
             if !details.isEmpty { Text(details).foregroundStyle(.secondary) }
             if let age = report.age(at: Date()) {
                 Text("目前抓不到新資料，這是 \(age) 的天氣。").font(.caption).foregroundStyle(.secondary)
             }
         } else {
-            Text(weather.refreshing ? "正在取得天氣…" : weather.error ?? "正在取得天氣…").foregroundStyle(.secondary)
+            Text(weather.refreshing ? L("正在取得天氣…") : weather.error ?? L("正在取得天氣…")).foregroundStyle(.secondary)
         }
     }
 
@@ -200,9 +200,9 @@ struct WeatherPopover: View {
             do {
                 let found = try await WeatherStore.search(name)
                 if pickFirst, let first = found.first { choose(first) } else { places = found }
-                if found.isEmpty { message = "找不到這個地點，試試完整名稱，例如「臺中市西屯區」。" }
+                if found.isEmpty { message = L("找不到這個地點，試試完整名稱，例如「臺中市西屯區」。") }
             } catch {
-                message = "無法搜尋，請確認網路後再試。"
+                message = L("無法搜尋，請確認網路後再試。")
             }
         }
     }
@@ -250,10 +250,10 @@ struct CountdownPicker: View {
 
     static func label(_ day: Date, today: Date) -> String {
         switch Calendar.current.dateComponents([.day], from: today, to: day).day ?? 0 {
-        case ..<0: "已過期"
-        case 0: "今天"
-        case 1: "明天"
-        case let days: "還有 \(days) 天"
+        case ..<0: L("已過期")
+        case 0: L("今天")
+        case 1: L("明天")
+        case let days: L("還有 \(days) 天")
         }
     }
 }

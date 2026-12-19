@@ -28,11 +28,11 @@ struct AgentSession: Decodable, Identifiable {
     var requiresAttention: Bool { status == "waiting" || status == "error" }
     var label: String {
         switch status {
-        case "waiting": "等待回覆"
-        case "error": "執行出錯"
-        case "thinking": "思考中"
-        case "typing": "回覆中"
-        default: "執行中"
+        case "waiting": L("等待回覆")
+        case "error": L("執行出錯")
+        case "thinking": L("思考中")
+        case "typing": L("回覆中")
+        default: L("執行中")
         }
     }
 }

@@ -22,10 +22,10 @@ struct NotionSettings: View {
 
     private var form: some View {
         VStack(alignment: .leading, spacing: 11) {
-            step(1, "在 Notion 建立內部連線，開啟讀取、更新和新增內容的權限，複製它的權杖。")
+            step(1, L("在 Notion 建立內部連線，開啟讀取、更新和新增內容的權限，複製它的權杖。"))
             Link("開啟 Notion 連線設定 ↗", destination: Notion.settings).foregroundStyle(accent).padding(.leading, 24)
-            step(2, "打開你的任務資料庫，從「⋯ → 連線」加入剛才的連線，再複製資料庫連結。")
-            step(3, "貼到下面。權杖只存在這台 Mac 的鑰匙圈。")
+            step(2, L("打開你的任務資料庫，從「⋯ → 連線」加入剛才的連線，再複製資料庫連結。"))
+            step(3, L("貼到下面。權杖只存在這台 Mac 的鑰匙圈。"))
             SecureField(model.hasToken ? "權杖（留空就沿用已儲存的）" : "權杖", text: $token).textFieldStyle(.roundedBorder)
             TextField("資料庫連結", text: $link).textFieldStyle(.roundedBorder)
             Text("資料庫需要一個日期欄位，和一個狀態或選項欄位。").font(.caption).foregroundStyle(subdued)
@@ -48,15 +48,15 @@ struct NotionSettings: View {
             }
             Text("Daydeck 會這樣對應欄位，不對的話可以改。").font(.callout).foregroundStyle(subdued)
             Form {
-                picker("日期", database.dates.map(\.name), \.dateProperty)
+                picker(L("日期"), database.dates.map(\.name), \.dateProperty)
                 Picker("狀態", selection: Binding(get: { database.statusProperty }, set: { name in
                     var next = database
                     next.chooseStatus(name)
                     Task { await model.remap(next) }
                 })) { ForEach(database.statuses) { Text($0.name).tag($0.name) } }
-                picker("未完成", database.statusOptions, \.pending)
-                picker("進行中", database.statusOptions, \.active)
-                picker("已完成", database.statusOptions, \.done)
+                picker(L("未完成"), database.statusOptions, \.pending)
+                picker(L("進行中"), database.statusOptions, \.active)
+                picker(L("已完成"), database.statusOptions, \.done)
             }
             .disabled(model.syncing)
         }

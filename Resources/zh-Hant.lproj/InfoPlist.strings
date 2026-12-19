@@ -1,0 +1,3 @@
+"NSRemindersFullAccessUsageDescription" = "Daydeck 需要存取 Apple 提醒事項，才能顯示、新增和更新任務。";
+"NSCalendarsFullAccessUsageDescription" = "Daydeck 讀取 Apple 行事曆，以顯示未來七天的行程。";
+"NSCameraUsageDescription" = "Daydeck 在你打開相機鏡像時，顯示本機的即時相機畫面。";

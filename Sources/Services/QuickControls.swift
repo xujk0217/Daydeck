@@ -90,9 +90,9 @@ final class QuickControls: ObservableObject {
         } else {
             let status = IOPMAssertionCreateWithName(kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
                                                       IOPMAssertionLevel(kIOPMAssertionLevelOn),
-                                                      "Daydeck 螢幕常亮" as CFString, &assertion)
+                                                      L("Daydeck 螢幕常亮") as CFString, &assertion)
             awake = status == kIOReturnSuccess
-            error = awake ? nil : "macOS 無法保持螢幕常亮。"
+            error = awake ? nil : L("macOS 無法保持螢幕常亮。")
         }
     }
 

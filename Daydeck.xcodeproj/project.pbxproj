@@ -89,9 +89,10 @@
 				LastUpgradeCheck = 2600;
 			};
 			buildConfigurationList = DAD000000000000000000010 /* Build configuration list for PBXProject "Daydeck" */;
-			developmentRegion = "zh-Hant";
+			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
+				en,
 				"zh-Hant",
 				Base,
 			);

@@ -52,7 +52,7 @@ extension DashboardView {
     }
 
     var selectedSources: String {
-        [includeNotion ? "Notion" : nil, includeReminders ? "Apple 提醒事項" : nil]
+        [includeNotion ? "Notion" : nil, includeReminders ? L("Apple 提醒事項") : nil]
             .compactMap { $0 }.joined(separator: " · ")
     }
 
@@ -70,14 +70,14 @@ extension DashboardView {
                 }
                 Spacer(minLength: 2)
                 if !compact {
-                    taskCount(count(.day(model.today), in: groups), "今日待辦", accent)
-                    taskCount(count(.overdue, in: groups), "已逾期", warning)
+                    taskCount(count(.day(model.today), in: groups), L("今日待辦"), accent)
+                    taskCount(count(.overdue, in: groups), L("已逾期"), warning)
                 }
                 if includeNotion && model.connected {
-                    iconButton("arrow.clockwise", "從 Notion 同步") { Task { await model.refresh() } }
+                    iconButton("arrow.clockwise", L("從 Notion 同步")) { Task { await model.refresh() } }
                         .disabled(model.syncing || model.creatingTask || !model.updatingTasks.isEmpty)
                 } else if includeNotion {
-                    iconButton("link", "連接 Notion") { showNotionSettings = true }
+                    iconButton("link", L("連接 Notion")) { showNotionSettings = true }
                 }
                 if includeReminders || includeNotion { newTaskButton }
             }
@@ -188,7 +188,7 @@ extension DashboardView {
                         .font(.system(size: 16, weight: .bold)).foregroundStyle(warning)
                 case .day(let date):
                     if isToday { Text("今天").font(.system(size: 16, weight: .bold)).foregroundStyle(accent) }
-                    Text(date, format: .dateTime.month(.defaultDigits).day().weekday(.wide).locale(Locale(identifier: "zh_TW")))
+                    Text(date, format: .dateTime.month(.defaultDigits).day().weekday(.wide).locale(AppLanguage.locale))
                         .font(.system(size: 15, weight: .semibold)).foregroundStyle(isToday ? .white : subdued)
                 case .undated:
                     Text("沒有日期").font(.system(size: 15, weight: .semibold)).foregroundStyle(subdued)

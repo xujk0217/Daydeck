@@ -12,7 +12,7 @@ extension DashboardView {
                 if calm {
                     calmDetails
                 } else {
-                    Text(model.clock, format: .dateTime.month(.defaultDigits).day().weekday(.wide).locale(Locale(identifier: "zh_TW")))
+                    Text(model.clock, format: .dateTime.month(.defaultDigits).day().weekday(.wide).locale(AppLanguage.locale))
                         .font(.system(size: 14, weight: .medium)).foregroundStyle(subdued).fixedSize()
                 }
             }
@@ -27,7 +27,7 @@ extension DashboardView {
                 HStack(spacing: 2) {
                     addMenu
                     settingsMenu
-                    barButton("arrow.up.left.and.arrow.down.right", "切換全螢幕", action: toggleFullscreen)
+                    barButton("arrow.up.left.and.arrow.down.right", L("切換全螢幕"), action: toggleFullscreen)
                 }
                 .padding(.horizontal, 5).frame(height: 38)
                 .modifier(GlassSurface(shape: Capsule()))
@@ -44,10 +44,11 @@ extension DashboardView {
     /// Beside the big clock: only what is worth reading from across the room.
     var calmDetails: some View {
         VStack(alignment: .leading, spacing: 9) {
-            Text(model.clock, format: .dateTime.month(.defaultDigits).day().weekday(.wide).locale(Locale(identifier: "zh_TW")))
+            Text(model.clock, format: .dateTime.month(.defaultDigits).day().weekday(.wide).locale(AppLanguage.locale))
                 .font(.system(size: 25, weight: .semibold))
             if let report = weather.report {
-                Label("\(Int(report.temperature.rounded()))° \(report.summary)\(report.rain.map { "，降雨 \($0)%" } ?? "")\(report.age(at: model.clock).map { "（\($0)）" } ?? "")", systemImage: report.symbol)
+                let rain = report.rain.map { AppLanguage.comma + L("降雨機率 \($0)%") } ?? ""
+                Label("\(Int(report.temperature.rounded()))° \(report.summary)" + rain + (report.age(at: model.clock).map(AppLanguage.bracketed) ?? ""), systemImage: report.symbol)
             }
             if let next = nextCountdown {
                 Label("\(next.name) \(CountdownPicker.label(next.day, today: model.today))", systemImage: "flag.fill")
@@ -91,36 +92,37 @@ extension DashboardView {
     var statusItems: [StatusItem] {
         var items: [StatusItem] = []
         if system.microphoneInUse || system.cameraInUse {
-            let text = system.cameraInUse ? (system.microphoneInUse ? "相機、麥克風使用中" : "相機使用中") : "麥克風使用中"
+            let text = system.cameraInUse ? (system.microphoneInUse ? L("相機、麥克風使用中") : L("相機使用中")) : L("麥克風使用中")
             items.append(.init(id: "air", symbol: system.cameraInUse ? "video.fill" : "mic.fill", text: text, label: text))
         }
         if let report = weather.report {
             let rain = report.rain.map { " · \($0)%" } ?? ""
-            items.append(.init(id: "weather", symbol: report.symbol, text: "\(Int(report.temperature.rounded()))°\(rain)\(report.age(at: model.clock).map { "（\($0)）" } ?? "")",
-                               label: "\(weather.place?.name ?? "") \(report.summary) \(Int(report.temperature.rounded())) 度\(report.rain.map { "，降雨機率 \($0)%" } ?? "")\(report.age(at: model.clock).map { "，\($0) 的資料" } ?? "")") { showWeather = true })
+            items.append(.init(id: "weather", symbol: report.symbol, text: "\(Int(report.temperature.rounded()))°\(rain)\(report.age(at: model.clock).map(AppLanguage.bracketed) ?? "")",
+                               label: [weather.place?.shownName, report.summary, "\(Int(report.temperature.rounded()))°", report.rain.map { L("降雨機率 \($0)%") },
+                                       report.age(at: model.clock).map { L("\($0) 的資料") }].compactMap { $0 }.joined(separator: ", ")) { showWeather = true })
         } else {
-            items.append(.init(id: "weather", symbol: "cloud.sun", text: weather.place == nil ? "設定天氣" : "天氣 —",
-                               label: weather.error ?? "設定天氣") { showWeather = true })
+            items.append(.init(id: "weather", symbol: "cloud.sun", text: weather.place == nil ? L("設定天氣") : L("天氣 —"),
+                               label: weather.error ?? L("設定天氣")) { showWeather = true })
         }
         if let next = nextCountdown {
             let days = CountdownPicker.label(next.day, today: model.today)
-            items.append(.init(id: "countdown", symbol: "flag.fill", text: "\(next.name) \(days)", label: "\(next.name)，\(days)") { showCountdowns = true })
+            items.append(.init(id: "countdown", symbol: "flag.fill", text: "\(next.name) \(days)", label: next.name + AppLanguage.comma + days) { showCountdowns = true })
         }
         if let next = agenda.next(after: model.clock) {
             let time = next.start.formatted(date: .omitted, time: .shortened)
-            items.append(.init(id: "event", symbol: "calendar", text: "\(time) \(next.title)", label: "下一個行程 \(time) \(next.title)"))
+            items.append(.init(id: "event", symbol: "calendar", text: "\(time) \(next.title)", label: L("下一個行程 \(time) \(next.title)")))
         }
         if preferences.mode(.system) == .hidden {
             items.append(.init(id: "cpu", symbol: "cpu", text: percentage(system.cpu.last), label: "CPU \(percentage(system.cpu.last))"))
             if let power = system.power {
                 items.append(.init(id: "power", symbol: power.connected ? "battery.100percent.bolt" : "battery.75percent",
-                                   text: "\(power.percent)%", label: "電池 \(power.percent)%"))
+                                   text: "\(power.percent)%", label: L("電池 \(power.percent)%")))
             }
         }
         if let network = system.network {
             let down = SystemMonitor.rate(network.down), up = SystemMonitor.rate(network.up)
-            items.append(.init(id: "down", symbol: "arrow.down", text: down, label: "下載 \(down)"))
-            items.append(.init(id: "up", symbol: "arrow.up", text: up, label: "上傳 \(up)"))
+            items.append(.init(id: "down", symbol: "arrow.down", text: down, label: L("下載 \(down)")))
+            items.append(.init(id: "up", symbol: "arrow.up", text: up, label: L("上傳 \(up)")))
         }
         return items
     }

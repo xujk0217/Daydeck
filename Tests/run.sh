@@ -12,8 +12,11 @@ sed 's/static func read() -> String? {/static func read() -> String? { return ni
 
 check() {
     local name="$1"; shift
+    local shared=("$models/Localization.swift")
+    # This one already compiles every model.
+    if [[ "$name" == FocusModel ]]; then shared=(); fi
     if ! xcrun swiftc ${DAYDECK_SWIFT_FLAGS:-} -swift-version 5 -target "$(uname -m)-apple-macosx15.0" -module-cache-path "$TMPDIR/cache" -Onone \
-        -o "$TMPDIR/$name" "$root/Tests/${name}Tests.swift" "$@" > "$TMPDIR/$name.log" 2>&1; then
+        -o "$TMPDIR/$name" "$root/Tests/${name}Tests.swift" ${shared[@]+"${shared[@]}"} "$@" > "$TMPDIR/$name.log" 2>&1; then
         echo "FAIL $name (build)"; grep error: "$TMPDIR/$name.log"; return 1
     fi
     if "$TMPDIR/$name" > "$TMPDIR/$name.log" 2>&1; then grep -E '^(PASS|SKIPPED)' "$TMPDIR/$name.log" | sed "s/^/$name  /"
@@ -28,6 +31,8 @@ check Weather "$services/Weather.swift" "$services/AppleWeather.swift" "$service
 check Desk "$services/AIUsage.swift" "$services/DeskTools.swift" "$services/LocalMedia.swift" "$services/AppleWeather.swift" \
     "$services/CWAWeather.swift" "$services/Weather.swift" "$models/TaskTypes.swift" & jobs+=($!)
 check Permission "$services/PermissionBridge.swift" "$services/Notifier.swift" "$views/PermissionViews.swift" "$views/Theme.swift" & jobs+=($!)
+
+python3 "$root/Tests/translations.py" "$TMPDIR" & jobs+=($!)
 
 failed=0
 for job in "${jobs[@]}"; do wait "$job" || failed=1; done

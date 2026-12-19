@@ -49,14 +49,14 @@ enum Backdrop: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .daylight: "隨時間"
-        case .night: "夜航"
-        case .dusk: "暮色"
-        case .mist: "晨霧"
-        case .sea: "深海"
-        case .graphite: "石墨"
-        case .wine: "酒紅"
-        case .custom: "自訂"
+        case .daylight: L("隨時間")
+        case .night: L("夜航")
+        case .dusk: L("暮色")
+        case .mist: L("晨霧")
+        case .sea: L("深海")
+        case .graphite: L("石墨")
+        case .wine: L("酒紅")
+        case .custom: L("自訂")
         }
     }
 

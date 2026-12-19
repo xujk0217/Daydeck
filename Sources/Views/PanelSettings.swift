@@ -309,10 +309,10 @@ struct PanelSettings: View {
                     }
                 }
                 HStack(spacing: 2) {
-                    moveArrow("chevron.left", "左移", tile, -1, 0)
-                    moveArrow("chevron.right", "右移", tile, 1, 0)
-                    moveArrow("chevron.up", "上移", tile, 0, -1)
-                    moveArrow("chevron.down", "下移", tile, 0, 1)
+                    moveArrow("chevron.left", L("左移"), tile, -1, 0)
+                    moveArrow("chevron.right", L("右移"), tile, 1, 0)
+                    moveArrow("chevron.up", L("上移"), tile, 0, -1)
+                    moveArrow("chevron.down", L("下移"), tile, 0, 1)
                     Spacer()
                     Text(tile.position.span.label).font(.caption.monospaced())
                 }

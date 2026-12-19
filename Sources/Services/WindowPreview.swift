@@ -63,7 +63,7 @@ final class WindowPreview: NSObject, ObservableObject {
         } catch {
             if stream === next {
                 stop()
-                self.error = "無法開始分享視窗。請確認視窗仍開著，再試一次。"
+                self.error = L("無法開始分享視窗。請確認視窗仍開著，再試一次。")
             }
         }
     }
@@ -77,7 +77,7 @@ extension WindowPreview: SCContentSharingPickerObserver, SCStreamDelegate {
     }
 
     nonisolated func contentSharingPickerStartDidFailWithError(_ error: Error) {
-        Task { @MainActor in self.error = "無法開啟 macOS 視窗選擇器，請再試一次。" }
+        Task { @MainActor in self.error = L("無法開啟 macOS 視窗選擇器，請再試一次。") }
     }
 
     nonisolated func stream(_ stream: SCStream, didStopWithError error: Error) {

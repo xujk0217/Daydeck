@@ -14,6 +14,9 @@ final class WeatherStore: ObservableObject {
         let longitude: Double
         var id: String { "\(latitude),\(longitude)" }
         var fullName: String { region + name }
+        /// Taiwan's forecast is looked up by Chinese names. This is the one to show in another language.
+        var display: String?
+        var shownName: String { AppLanguage.isChinese ? name : display ?? localizedName(name) }
     }
 
     struct Report: Codable, Equatable {
@@ -32,7 +35,7 @@ final class WeatherStore: ObservableObject {
             guard now.timeIntervalSince(fetched) > 1_500 else { return nil }
             let time = fetched.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(Locale(identifier: "en_GB")))
             if Calendar.current.isDate(fetched, inSameDayAs: now) { return time }
-            return fetched.formatted(.dateTime.month(.defaultDigits).day().locale(Locale(identifier: "zh_TW"))) + " " + time
+            return fetched.formatted(.dateTime.month(.defaultDigits).day().locale(AppLanguage.locale)) + " " + time
         }
     }
 
@@ -80,18 +83,18 @@ final class WeatherStore: ObservableObject {
 
     /// Signs the bundled shortcut with the user's own iCloud account and hands it to Shortcuts, which asks before adding it.
     func addAppleShortcut() async {
-        appleNote = "正在準備捷徑…"
-        guard let source = Bundle.main.url(forResource: "AppleWeather", withExtension: "shortcut") else { appleNote = "App 裡找不到捷徑檔。"; return }
+        appleNote = L("正在準備捷徑…")
+        guard let source = Bundle.main.url(forResource: "AppleWeather", withExtension: "shortcut") else { appleNote = L("App 裡找不到捷徑檔。"); return }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let signed = folder.appendingPathComponent("\(AppleWeather.shortcut).shortcut")
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let result = await AppleWeather.command(["sign", "--mode", "anyone", "--input", source.path, "--output", signed.path], timeout: 60)
         guard result.ok, FileManager.default.fileExists(atPath: signed.path) else {
-            appleNote = "無法簽署捷徑。請確認已登入 iCloud。\(result.message)"
+            appleNote = L("無法簽署捷徑。請確認已登入 iCloud。\(result.message)")
             return
         }
         NSWorkspace.shared.open(signed)
-        appleNote = "請在「捷徑」按「加入捷徑」，再回來按「測試」。"
+        appleNote = L("請在「捷徑」按「加入捷徑」，再回來按「測試」。")
     }
 
     /// Safe to call often. Fetches at most every 15 minutes, or every 2 minutes after a failure.
@@ -127,7 +130,7 @@ final class WeatherStore: ObservableObject {
             show(next)
         } catch {
             guard place == self.place else { return }
-            self.error = "暫時無法取得天氣。"
+            self.error = L("暫時無法取得天氣。")
         }
     }
 
@@ -137,27 +140,42 @@ final class WeatherStore: ObservableObject {
         if let data = try? JSONEncoder().encode(next) { UserDefaults.standard.set(data, forKey: Self.lastKey) }
     }
 
-    /// Finds counties, towns and districts. Names come back in Traditional Chinese.
+    /// Finds counties, towns and districts. Names are kept in Traditional Chinese, which Taiwan's forecast needs.
     static func search(_ name: String) async throws -> [Place] {
         var found: [Place] = []
-        func add(_ mark: CLPlacemark) {
+        func add(_ mark: CLPlacemark, display: String? = nil) {
             guard let spot = mark.location?.coordinate else { return }
-            var parts: [String] = []
-            for part in [mark.administrativeArea, mark.locality, mark.subLocality].compactMap({ $0 }) where !parts.contains(part) { parts.append(part) }
-            let title = parts.isEmpty ? (mark.name ?? name) : parts.joined()
-            let place = Place(name: title, region: mark.country ?? "", latitude: spot.latitude, longitude: spot.longitude)
+            let place = Place(name: title(mark, joined: "") ?? mark.name ?? name, region: mark.country ?? "", latitude: spot.latitude, longitude: spot.longitude,
+                              display: display)
             if !found.contains(where: { $0.fullName == place.fullName }) { found.append(place) }
         }
         var failure: Error?
         do {
-            for mark in try await CLGeocoder().geocodeAddressString(name, in: nil, preferredLocale: Locale(identifier: "zh_TW")) { add(mark) }
+            for mark in try await CLGeocoder().geocodeAddressString(name, in: nil, preferredLocale: Locale(identifier: "zh_TW")) {
+                var display: String?
+                if !AppLanguage.isChinese, let spot = mark.location {
+                    let local = try? await CLGeocoder().reverseGeocodeLocation(spot, preferredLocale: AppLanguage.locale).first
+                    // A reverse lookup is always as detailed as it can be. Leave out the town when only a county was asked for.
+                    display = local.flatMap { title($0, joined: ", ", detailed: mark.locality != nil && mark.locality != mark.administrativeArea) }
+                }
+                add(mark, display: display)
+            }
         } catch { if (error as? CLError)?.code != .geocodeFoundNoResult { failure = error } }
-        let request = MKLocalSearch.Request()
-        request.naturalLanguageQuery = name
-        request.resultTypes = .address
-        for item in (try? await MKLocalSearch(request: request).start())?.mapItems.prefix(5) ?? [] { add(item.placemark) }
+        if AppLanguage.isChinese {
+            let request = MKLocalSearch.Request()
+            request.naturalLanguageQuery = name
+            request.resultTypes = .address
+            for item in (try? await MKLocalSearch(request: request).start())?.mapItems.prefix(5) ?? [] { add(item.placemark) }
+        }
         if found.isEmpty, let failure { throw failure }
         return found
+    }
+
+    /// County first in Chinese, town first in other languages.
+    private static func title(_ mark: CLPlacemark, joined separator: String, detailed: Bool = true) -> String? {
+        var parts: [String] = []
+        for part in (detailed ? [mark.administrativeArea, mark.locality, mark.subLocality] : [mark.administrativeArea]).compactMap({ $0 }) where !parts.contains(part) { parts.append(part) }
+        return parts.isEmpty ? nil : (separator.isEmpty ? parts : parts.reversed()).joined(separator: separator)
     }
 
     private static func report(for place: Place) async throws -> Report {
@@ -186,16 +204,16 @@ final class WeatherStore: ObservableObject {
 
     private static func summary(_ code: Int) -> String {
         switch code {
-        case 0: "晴"
-        case 1, 2: "多雲時晴"
-        case 3: "陰"
-        case 45, 48: "霧"
-        case 51...57: "毛毛雨"
-        case 61...67: "雨"
-        case 71...77, 85, 86: "雪"
-        case 80...82: "陣雨"
-        case 95...99: "雷雨"
-        default: "天氣"
+        case 0: L("晴")
+        case 1, 2: L("多雲時晴")
+        case 3: L("陰")
+        case 45, 48: L("霧")
+        case 51...57: L("毛毛雨")
+        case 61...67: L("雨")
+        case 71...77, 85, 86: L("雪")
+        case 80...82: L("陣雨")
+        case 95...99: L("雷雨")
+        default: L("天氣")
         }
     }
 

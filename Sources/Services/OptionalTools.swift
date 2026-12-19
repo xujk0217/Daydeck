@@ -42,7 +42,7 @@ final class CalendarAgenda: ObservableObject {
         do {
             granted = try await store.requestFullAccessToEvents()
             denied = !granted
-            error = granted ? nil : "請在系統設定允許 Daydeck 讀取行事曆。"
+            error = granted ? nil : L("請在系統設定允許 Daydeck 讀取行事曆。")
             // A store created before the grant keeps returning nothing until it is reset.
             if granted { store.reset() }
             refresh()
@@ -66,7 +66,7 @@ final class CalendarAgenda: ObservableObject {
             .filter { seen.insert("\($0.title ?? "")|\($0.startDate.timeIntervalSinceReferenceDate)|\($0.isAllDay)").inserted }
             .prefix(30).map { event in
                 Entry(id: "\(event.calendarItemIdentifier)-\(event.startDate.timeIntervalSinceReferenceDate)",
-                      title: event.title ?? "未命名行程", start: event.startDate, allDay: event.isAllDay)
+                      title: event.title ?? L("未命名行程"), start: event.startDate, allDay: event.isAllDay)
             }
     }
 }
@@ -76,7 +76,7 @@ final class UtilityTimer: ObservableObject {
     enum Mode: String, CaseIterable, Identifiable {
         case countdown, stopwatch
         var id: Self { self }
-        var title: String { self == .countdown ? "倒數" : "碼錶" }
+        var title: String { self == .countdown ? L("倒數") : L("碼錶") }
     }
 
     @Published private(set) var mode: Mode = .countdown
@@ -186,13 +186,13 @@ final class CameraMirror: ObservableObject {
             : permission == .authorized
         guard request == generation else { return }
         guard allowed else {
-            error = "請在系統設定允許 Daydeck 使用相機。"
+            error = L("請在系統設定允許 Daydeck 使用相機。")
             return
         }
         let captured = await engine.start()
         guard request == generation else { return }
         active = captured
-        if !captured { error = "找不到可使用的相機。" }
+        if !captured { error = L("找不到可使用的相機。") }
     }
 
     func stop() {

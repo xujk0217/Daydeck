@@ -17,10 +17,10 @@ enum AppleWeather {
         let result = await command(["run", shortcut, "--input-path", input.path, "--output-path", output.path,
                                     "--output-type", "public.utf8-plain-text"], timeout: 45)
         guard result.ok else {
-            return .failure(Problem(errorDescription: "Apple 天氣還沒接上，先用其他來源。\(result.message)"))
+            return .failure(Problem(errorDescription: L("Apple 天氣還沒接上，先用其他來源。\(result.message)")))
         }
         guard let text = try? String(contentsOf: output, encoding: .utf8), let report = parse(text, now: Date()) else {
-            return .failure(Problem(errorDescription: "捷徑有執行，但沒有傳回天氣，先用其他來源。"))
+            return .failure(Problem(errorDescription: L("捷徑有執行，但沒有傳回天氣，先用其他來源。")))
         }
         return .success(report)
     }
@@ -42,8 +42,8 @@ enum AppleWeather {
         let rain = number("rain").map { values["rain"]?.contains("%") == true || $0 > 1 ? $0 : $0 * 100 }
         let hour = Calendar.current.component(.hour, from: now)
         return .init(temperature: temperature, high: number("high"), low: number("low"), rain: rain.map { Int($0.rounded()) },
-                     summary: condition.isEmpty ? "天氣" : condition, symbol: symbol(condition, day: (6..<18).contains(hour)),
-                     source: "Apple 天氣", fetched: now)
+                     summary: condition.isEmpty ? L("天氣") : condition, symbol: symbol(condition, day: (6..<18).contains(hour)),
+                     source: L("Apple 天氣"), fetched: now)
     }
 
     static func symbol(_ condition: String, day: Bool) -> String {
@@ -80,7 +80,7 @@ enum AppleWeather {
                 process.waitUntilExit()
                 stop.cancel()
                 let message = String(decoding: data, as: UTF8.self).split(whereSeparator: \.isNewline).last.map(String.init) ?? ""
-                done.resume(returning: (process.terminationStatus == 0, process.terminationReason == .uncaughtSignal ? "等待逾時。" : message))
+                done.resume(returning: (process.terminationStatus == 0, process.terminationReason == .uncaughtSignal ? L("等待逾時。") : message))
             }
         }
     }

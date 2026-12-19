@@ -13,10 +13,10 @@ final class AIUsage: ObservableObject {
 
         var title: String {
             switch minutes {
-            case ..<60: "\(minutes) 分鐘"
-            case ..<1440: "\(minutes / 60) 小時"
-            case 10080: "每週"
-            default: "\(minutes / 1440) 天"
+            case ..<60: L("\(minutes) 分鐘")
+            case ..<1440: L("\(minutes / 60) 小時")
+            case 10080: L("每週")
+            default: L("\(minutes / 1440) 天")
             }
         }
 

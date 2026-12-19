@@ -14,7 +14,7 @@ struct ReminderTaskRow: View {
 
     private var source: String {
         let time = item.hasTime ? item.due.map { $0.formatted(date: .omitted, time: .shortened) } : nil
-        return [time, "提醒事項", item.list.isEmpty ? nil : item.list].compactMap { $0 }.joined(separator: " · ")
+        return [time, L("提醒事項"), item.list.isEmpty ? nil : item.list].compactMap { $0 }.joined(separator: " · ")
     }
 
     var body: some View {
@@ -89,8 +89,8 @@ struct OverdueLabel: View {
     var body: some View {
         let start = Calendar.current.startOfDay(for: day)
         let late = Calendar.current.dateComponents([.day], from: start, to: today).day ?? 0
-        let date = start.formatted(.dateTime.month(.defaultDigits).day().locale(Locale(identifier: "zh_TW")))
-        Text(["\(date)，過期 \(late) 天", source].compactMap { $0 }.joined(separator: " · "))
+        let date = start.formatted(.dateTime.month(.defaultDigits).day().locale(AppLanguage.locale))
+        Text([L("\(date)，過期 \(late) 天"), source].compactMap { $0 }.joined(separator: " · "))
             .font(.system(size: 11, weight: .semibold)).foregroundStyle(warning).lineLimit(1)
     }
 }

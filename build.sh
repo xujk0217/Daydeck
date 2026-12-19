@@ -18,6 +18,7 @@ bash "$source_dir/Tools/embed-dependencies.sh" "$contents" "$workspace"
 cp "$source_dir/Resources/AppleWeather.shortcut" "$resources/"
 cp "$source_dir/LICENSE" "$resources/LICENSE.txt"
 cp "$source_dir/Resources/Daydeck.icns" "$resources/"
+cp -R "$source_dir"/Resources/*.lproj "$resources/"
 
 cp "$source_dir/Resources/Info.plist" "$contents/Info.plist"
 sources=("$source_dir"/Sources/*/*.swift)

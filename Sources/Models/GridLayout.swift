@@ -6,9 +6,9 @@ enum PanelVisibility: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .always: "一直顯示"
-        case .whenActive: "使用時顯示"
-        case .hidden: "隱藏"
+        case .always: L("一直顯示")
+        case .whenActive: L("使用時顯示")
+        case .hidden: L("隱藏")
         }
     }
 }
@@ -57,26 +57,26 @@ enum DashboardPanel: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .tasks: "任務"
-        case .video: "影片"
-        case .focus: "番茄鐘"
-        case .system: "電腦狀態"
+        case .tasks: L("任務")
+        case .video: L("影片")
+        case .focus: L("番茄鐘")
+        case .system: L("電腦狀態")
         case .agents: "Agent"
-        case .media: "媒體遙控"
-        case .audio: "音量與螢幕"
-        case .calendar: "行事曆"
-        case .timer: "倒數與碼錶"
-        case .clipboard: "剪貼簿"
-        case .camera: "相機鏡像"
-        case .usage: "AI 用量"
-        case .history: "專注紀錄"
-        case .note: "便條"
-        case .checklist: "每日清單"
-        case .keys: "捷徑鍵"
-        case .loads: "最耗資源"
-        case .clocks: "世界時鐘"
-        case .progress: "時間進度"
-        case .batteries: "裝置電量"
+        case .media: L("媒體遙控")
+        case .audio: L("音量與螢幕")
+        case .calendar: L("行事曆")
+        case .timer: L("倒數與碼錶")
+        case .clipboard: L("剪貼簿")
+        case .camera: L("相機鏡像")
+        case .usage: L("AI 用量")
+        case .history: L("專注紀錄")
+        case .note: L("便條")
+        case .checklist: L("每日清單")
+        case .keys: L("捷徑鍵")
+        case .loads: L("最耗資源")
+        case .clocks: L("世界時鐘")
+        case .progress: L("時間進度")
+        case .batteries: L("裝置電量")
         }
     }
 
@@ -107,26 +107,26 @@ enum DashboardPanel: String, Codable, CaseIterable, Identifiable {
 
     var detail: String {
         switch self {
-        case .tasks: "Notion 和 Apple 提醒事項"
-        case .video: "本機影片、Dia 或其他視窗"
-        case .focus: "25 分鐘專注與休息"
-        case .system: "CPU、記憶體、磁碟、電池"
-        case .agents: "Codex 和 Claude Code 工作"
-        case .media: "播放、暫停和換曲"
-        case .audio: "控制目前輸出音量、靜音及螢幕常亮"
-        case .calendar: "接下來七天的行程"
-        case .timer: "自訂分鐘倒數和碼錶"
-        case .clipboard: "按一下預覽目前的剪貼簿文字"
-        case .camera: "即時預覽前方相機"
-        case .usage: "Codex 額度、重置時間和今日 token"
-        case .history: "最近七天的專注分鐘數"
-        case .note: "隨手記，自動儲存"
-        case .checklist: "每天重新開始的待辦"
-        case .keys: "一鍵開啟 App、網址或捷徑"
-        case .loads: "目前最耗 CPU 的程式"
-        case .clocks: "其他城市的時間"
-        case .progress: "今天、本週、本月和今年過了多少"
-        case .batteries: "Mac、滑鼠、鍵盤和耳機的電量"
+        case .tasks: L("Notion 和 Apple 提醒事項")
+        case .video: L("本機影片、Dia 或其他視窗")
+        case .focus: L("25 分鐘專注與休息")
+        case .system: L("CPU、記憶體、磁碟、電池")
+        case .agents: L("Codex 和 Claude Code 工作")
+        case .media: L("播放、暫停和換曲")
+        case .audio: L("控制目前輸出音量、靜音及螢幕常亮")
+        case .calendar: L("接下來七天的行程")
+        case .timer: L("自訂分鐘倒數和碼錶")
+        case .clipboard: L("按一下預覽目前的剪貼簿文字")
+        case .camera: L("即時預覽前方相機")
+        case .usage: L("Codex 額度、重置時間和今日 token")
+        case .history: L("最近七天的專注分鐘數")
+        case .note: L("隨手記，自動儲存")
+        case .checklist: L("每天重新開始的待辦")
+        case .keys: L("一鍵開啟 App、網址或捷徑")
+        case .loads: L("目前最耗 CPU 的程式")
+        case .clocks: L("其他城市的時間")
+        case .progress: L("今天、本週、本月和今年過了多少")
+        case .batteries: L("Mac、滑鼠、鍵盤和耳機的電量")
         }
     }
 
@@ -545,13 +545,13 @@ enum PageTemplate: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .home: "主頁"
-        case .focus: "專注"
-        case .coding: "AI 工作"
-        case .today: "今日"
-        case .control: "控制台"
-        case .theatre: "影音"
-        case .blank: "空白頁"
+        case .home: L("主頁")
+        case .focus: L("專注")
+        case .coding: L("AI 工作")
+        case .today: L("今日")
+        case .control: L("控制台")
+        case .theatre: L("影音")
+        case .blank: L("空白頁")
         }
     }
 
@@ -598,7 +598,7 @@ final class DashboardPreferences: ObservableObject {
         } else {
             let first = (defaults.data(forKey: Self.earlierKey)
                 .flatMap { try? JSONDecoder().decode(DashboardGrid.self, from: $0) } ?? DashboardGrid()).normalized()
-            let home = defaults.data(forKey: Self.earlierKey) == nil ? PageTemplate.home.page(on: first.canvas) : DashboardPage(name: "主頁", grid: first)
+            let home = defaults.data(forKey: Self.earlierKey) == nil ? PageTemplate.home.page(on: first.canvas) : DashboardPage(name: L("主頁"), grid: first)
             pages = [home]
                 + [PageTemplate.focus, .coding, .today, .control].map { $0.page(on: first.canvas) }
         }
@@ -611,7 +611,7 @@ final class DashboardPreferences: ObservableObject {
         let home = PageTemplate.home.page(on: canvas)
         if pages[0].grid != home.grid {
             var old = pages.removeFirst()
-            if old.name == home.name { old.name = "原本的主頁" }
+            if old.name == home.name { old.name = L("原本的主頁") }
             pages = [home] + pages + [PageTemplate.theatre.page(on: canvas), old]
         } else {
             pages.append(PageTemplate.theatre.page(on: canvas))
@@ -676,7 +676,7 @@ final class DashboardPreferences: ObservableObject {
             let old = next.tile(id)
             let place = old?.position ?? GridPlacement(column: 0, row: 0, span: id.presets.first { $0 != id.minimum } ?? id.minimum)
             guard next.insert(DashboardTile(id: id, position: place, visibility: mode, expands: old?.expands)) else {
-                error = "畫布放不下 \(id.title)。請先隱藏其他卡片，或把畫布加大。"
+                error = L("畫布放不下 \(id.title)。請先隱藏其他卡片，或把畫布加大。")
                 return
             }
         }
@@ -685,7 +685,7 @@ final class DashboardPreferences: ObservableObject {
 
     func move(_ id: DashboardPanel, to position: GridPlacement) {
         guard let next = grid.moving(id, to: position) else {
-            error = "這個位置放不下，其他卡片已經是最小尺寸。"
+            error = L("這個位置放不下，其他卡片已經是最小尺寸。")
             return
         }
         save(next)
@@ -699,7 +699,7 @@ final class DashboardPreferences: ObservableObject {
         }
         setFullLayout(DashboardGrid.resizing(id, to: span, tiles: grid.enabled, in: grid.canvas.cells))
         if let reached = grid.tile(id)?.position.span, reached != span {
-            error = "目前只能到 \(reached.label)，旁邊的卡片已經是最小尺寸。"
+            error = L("目前只能到 \(reached.label)，旁邊的卡片已經是最小尺寸。")
         }
     }
 
@@ -743,7 +743,7 @@ final class DashboardPreferences: ObservableObject {
 
     func resizeCanvas(_ canvas: GridCanvas) {
         guard (480...2560).contains(canvas.width), (300...1440).contains(canvas.height) else {
-            error = "寬度請輸入 480–2560，高度請輸入 300–1440。"
+            error = L("寬度請輸入 480–2560，高度請輸入 300–1440。")
             return
         }
         var next = grid
@@ -756,7 +756,7 @@ final class DashboardPreferences: ObservableObject {
                 return tile
             }
             guard let repacked = DashboardGrid.packed(next.enabled, on: canvas) ?? DashboardGrid.packed(smallest, on: canvas) else {
-                error = "現有卡片放不進 \(canvas.cells.label) 格，請先隱藏幾張卡片。"
+                error = L("現有卡片放不進 \(canvas.cells.label) 格，請先隱藏幾張卡片。")
                 return
             }
             next.tiles = next.tiles.filter { $0.visibility == .hidden } + repacked
